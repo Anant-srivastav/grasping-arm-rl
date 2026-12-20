@@ -108,6 +108,8 @@ class GraspBatch:
         for i in range(n):
             self._reset(i)
             self.obs[i] = self._obs(i)
+        if self.cfg.get("desync"):        # training: stagger first episodes so resets don't line up
+            self.t[:] = self.rng.integers(0, MAX_STEPS, n)
 
     # --- state helpers -------------------------------------------------------
     def tcp_pos(self, i):

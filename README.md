@@ -18,6 +18,24 @@ Plan and milestones: [PLAN.md](PLAN.md).
 
 Success means the cube is 10 cm above its start, between the fingertips with the gripper closed on it, for 1 s.
 
+## M1: PPO code ready, training not started
+
+| Item | State |
+|---|---|
+| Scripted baseline on the fixed 500-episode test set | **97.8%** (95% CI 96.1-98.8%) - `uv run python -m scripts.eval_policy scripted` |
+| PPO + observation normaliser + parallel workers | Written; 9 tests pass |
+| Pipeline check (61k steps, 4 workers) | Runs, saves, resumes, evaluates; episode return 0.6 -> 95 (learns to reach). No lifting yet, as expected that early |
+| Speed | ~6,000 steps/s with 4 workers |
+
+To train (after the OpenVINO build and quantization runs finish; `nice` keeps it polite to other jobs):
+
+```bash
+nice -n 10 uv run python -m scripts.train_ppo --run runs/ppo_s0 --seed 0 --total-steps 20e6
+uv run python -m scripts.eval_policy runs/ppo_s0/best.pt --out runs/ppo_s0/test.json
+```
+
+Repeat with `--seed 1` and `--seed 2`: the plan reports every method over 3 seeds.
+
 ## Environment
 
 - **Robot:** Franka Panda with its gripper, from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) (Apache-2.0, commit 526cc49), in `third_party/`.
@@ -30,3 +48,5 @@ Success means the cube is 10 cm above its start, between the fingertips with the
 2. **Moving relative to the hand causes drift.** The arm lags its target under load, so adding each move to the current hand position drifted about 5 cm during a lift. Moves are now added to the previous target, capped near the hand: 0.2 cm drift.
 3. **Never chase a lagging point.** The scripted controller aimed at the hand (or the cube it was carrying) and dragged the arm backwards into the workspace edge. While closing and lifting it now holds x and y still.
 4. **The cube slips down the finger pads** but stays held, so the "between the fingertips" test allows 4.5 cm below the fingertip point.
+5. **Update the observation normaliser after the PPO step, not before.** Changing it between acting and learning changes the network's inputs, which PPO reads as a huge policy change: the KL spiked and the adaptive learning rate fell to 1e-5 in three iterations.
+6. **Stagger episode starts.** All environments started together and ended together, so most training iterations saw no finished episodes.
