@@ -40,6 +40,15 @@ class TestStudent(unittest.TestCase):
         self.assertEqual(tuple(out.shape), (2, 4))
         cam.close()
 
+    def test_camera_noise_changes_the_image_only_where_asked(self):
+        env = GraspBatch(1, seed=2)
+        clean = RGBDCamera(env.m)(env.data[0]).astype(int)
+        noisy = RGBDCamera(env.m, noise=0.01, dropout=0.05, rgb_noise=8, seed=1)(env.data[0]).astype(int)
+        rgb_diff, depth_diff = np.abs(noisy[:3] - clean[:3]), np.abs(noisy[3] - clean[3])
+        self.assertTrue(2 < rgb_diff.mean() < 12)               # grain, not a different picture
+        self.assertGreater((depth_diff > 0).mean(), 0.3)       # most depth pixels jitter
+        self.assertGreater((noisy[3] == 255).mean(), (clean[3] == 255).mean() + 0.03)   # dead pixels read 'far'
+
     def test_expert_succeeds_and_recovers(self):
         env = GraspBatch(8, seed=4)
         wins = eps = 0

@@ -24,16 +24,19 @@ def look_at_xyaxes(pos, target, up=(0, 0, 1)):
 
 
 class RGBDCamera:
-    def __init__(self, model, size=IMG, noise=0.0, dropout=0.0, seed=0):
+    def __init__(self, model, size=IMG, noise=0.0, dropout=0.0, rgb_noise=0.0, seed=0):
         self.rgb = mujoco.Renderer(model, size, size)
         self.depth = mujoco.Renderer(model, size, size)
         self.depth.enable_depth_rendering()
         self.noise, self.dropout = noise, dropout          # metres of Gaussian noise; fraction of dead pixels
+        self.rgb_noise = rgb_noise                         # Gaussian pixel noise, in 0-255 units
         self.rng = np.random.default_rng(seed)
 
     def __call__(self, data):
         self.rgb.update_scene(data, camera="student")
         rgb = self.rgb.render()
+        if self.rgb_noise:
+            rgb = np.clip(rgb + self.rng.normal(0, self.rgb_noise, rgb.shape), 0, 255).astype(np.uint8)
         self.depth.update_scene(data, camera="student")
         depth = self.depth.render()
         if self.noise:
