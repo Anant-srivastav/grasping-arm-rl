@@ -1,0 +1,144 @@
+"""M4: distil the privileged teacher into a camera student with DAgger (Ross et al., 2011).
+
+Iteration 0 runs the teacher and clones it (plain BC). Each later iteration lets the student drive
+(the teacher drives each step with probability beta = beta0 * decay^k), labels every visited state
+with the teacher's action, adds it to the dataset, and retrains the student on everything so far.
+That fixes BC's weakness: the student learns what to do in the states its own mistakes lead to.
+
+    nice -n 10 uv run python -m scripts.train_dagger --run runs/dagger_s0 --iters 8
+"""
+import argparse
+import json
+import os
+import time
+
+import numpy as np
+import torch
+
+from grasp.bc import bc_loss
+from grasp.camera import RGBDCamera
+from grasp.env import GraspBatch
+from grasp.evaluate import evaluate
+from grasp.expert import expert_action
+from grasp.student import PROPRIO_IDX, Student
+
+
+class StudentPolicy:
+    """Runs the student inside an env: renders each copy's camera, returns actions."""
+
+    def __init__(self, net, model, noise=0.0, dropout=0.0, seed=0):
+        self.net, self.cam = net, RGBDCamera(model, noise=noise, dropout=dropout, seed=seed)
+
+    def images(self, env):
+        return np.stack([self.cam(d) for d in env.data])
+
+    @torch.no_grad()
+    def __call__(self, obs, env, img=None):
+        img = self.images(env) if img is None else img
+        prop = obs[:, PROPRIO_IDX] if torch.is_tensor(obs) else torch.from_numpy(obs[:, PROPRIO_IDX])
+        return self.net(torch.from_numpy(img), prop).numpy()
+
+
+def rollout(env, policy, beta, n_episodes, rng):
+    """Collect (image, proprio, teacher action) until n_episodes finish. Returns data and stats."""
+    imgs, props, acts = [], [], []
+    done_eps = wins = 0
+    while done_eps < n_episodes:
+        img = policy.images(env)
+        teacher = np.array([expert_action(env, i) for i in range(env.n)])
+        student = policy(env.obs, env, img)
+        use_teacher = rng.random(env.n) < beta
+        act = np.where(use_teacher[:, None], teacher, student)
+        imgs.append(img); props.append(env.obs[:, PROPRIO_IDX].copy()); acts.append(teacher)
+        _, _, done, _, infos = env.step(act)
+        for i in np.flatnonzero(done):
+            done_eps += 1; wins += infos[i]["success"]
+    return (np.concatenate(imgs), np.concatenate(props), np.concatenate(acts).astype(np.float32),
+            wins / done_eps)
+
+
+def fit(net, I, P, A, epochs, batch=256, lr=1e-3, log=print):
+    """Supervised training on the whole aggregated dataset (warm-started from the last iteration)."""
+    I, P, A = torch.from_numpy(I), torch.from_numpy(P), torch.from_numpy(np.clip(A, -1, 1))
+    net.norm.mean.zero_(); net.norm.var.fill_(1.0); net.norm.count.fill_(1e-4)
+    net.norm.update(P)                                   # refit the input scaling on all data so far
+    opt = torch.optim.Adam(net.parameters(), lr=lr)
+    for ep in range(epochs):
+        perm = torch.randperm(len(I))
+        tot = n = 0
+        for k in range(0, len(perm), batch):
+            b = perm[k:k + batch]
+            loss = bc_loss(net(I[b], P[b]), A[b])
+            opt.zero_grad(); loss.backward(); opt.step()
+            tot += loss.item() * len(b); n += len(b)
+    log(f"  fit: {len(I):,} samples, {epochs} epochs, final train loss {tot / n:.4f}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", default="runs/dagger_s0")
+    ap.add_argument("--iters", type=int, default=8)
+    ap.add_argument("--eps-first", type=int, default=150,
+                    help="teacher episodes in iteration 0; a 3-iteration test with 24 per iteration "
+                         "gave 0%%, 160 teacher episodes alone gave 98%%")
+    ap.add_argument("--eps-per-iter", type=int, default=50)
+    ap.add_argument("--n-env", type=int, default=8)
+    ap.add_argument("--beta0", type=float, default=1.0)
+    ap.add_argument("--beta-decay", type=float, default=0.5)
+    ap.add_argument("--epochs", type=int, default=30)
+    ap.add_argument("--eval-episodes", type=int, default=100, help="per iteration; the final eval uses 500")
+    ap.add_argument("--final-episodes", type=int, default=500)
+    ap.add_argument("--depth-noise", type=float, default=0.0, help="metres of Gaussian depth noise")
+    ap.add_argument("--dropout", type=float, default=0.0, help="fraction of dead depth pixels")
+    ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=0)
+    a = ap.parse_args()
+    torch.set_num_threads(a.threads)
+    torch.manual_seed(a.seed)
+    rng = np.random.default_rng(a.seed)
+    os.makedirs(a.run, exist_ok=True)
+    with open(os.path.join(a.run, "args.json"), "w") as f:
+        json.dump(vars(a), f, indent=1)
+    logf = open(os.path.join(a.run, "log.jsonl"), "a")
+
+    net = Student()
+    data = None
+    best = -1.0
+    for k in range(a.iters):
+        t0 = time.time()
+        beta = a.beta0 * a.beta_decay ** k
+        env = GraspBatch(a.n_env, seed=10_000 * (a.seed + 1) + k)      # never the test seed
+        pol = StudentPolicy(net, env.m, a.depth_noise, a.dropout, seed=k)
+        I, P, A, roll_succ = rollout(env, pol, beta, a.eps_first if k == 0 else a.eps_per_iter, rng)
+        pol.cam.close()
+        data = (I, P, A) if data is None else tuple(np.concatenate([x, y]) for x, y in zip(data, (I, P, A)))
+        print(f"iter {k}: beta {beta:.3f}, rollout success {roll_succ:.0%}, +{len(I):,} samples", flush=True)
+        fit(net, *data, epochs=a.epochs)
+        net.eval()
+        epol = StudentPolicy(net, GraspBatch(1).m, a.depth_noise, a.dropout, seed=99)
+        ev = evaluate(epol, n_env=50, per_env=max(1, a.eval_episodes // 50), pass_env=True)
+        epol.cam.close()
+        net.train()
+        rec = dict(iter=k, beta=beta, rollout_success=roll_succ, samples=len(data[0]),
+                   seconds=time.time() - t0, **{f"eval_{x}": y for x, y in ev.items()})
+        logf.write(json.dumps(rec) + "\n"); logf.flush()
+        print(f"  eval: {ev['success']:.1%} [{ev['ci95'][0]:.0%}-{ev['ci95'][1]:.0%}] over {ev['episodes']} "
+              f"episodes ({time.time() - t0:.0f} s this iteration)", flush=True)
+        torch.save(dict(net=net.state_dict(), iter=k), os.path.join(a.run, "latest.pt"))
+        if ev["success"] > best:
+            best = ev["success"]
+            torch.save(dict(net=net.state_dict(), iter=k), os.path.join(a.run, "best.pt"))
+
+    if a.final_episodes:
+        net.load_state_dict(torch.load(os.path.join(a.run, "best.pt"))["net"]); net.eval()
+        epol = StudentPolicy(net, GraspBatch(1).m, a.depth_noise, a.dropout, seed=123)
+        ev = evaluate(epol, n_env=50, per_env=a.final_episodes // 50, pass_env=True)
+        ev.update(method="dagger", seed=a.seed, depth_noise=a.depth_noise, dropout=a.dropout)
+        with open(os.path.join(a.run, "test.json"), "w") as f:
+            json.dump(ev, f, indent=1)
+        print(f"FINAL (best iteration): {ev['success']:.1%} (95% CI {ev['ci95'][0]:.1%}-{ev['ci95'][1]:.1%}) "
+              f"over {ev['episodes']} episodes", flush=True)
+
+
+if __name__ == "__main__":
+    main()

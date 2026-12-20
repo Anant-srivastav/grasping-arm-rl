@@ -18,8 +18,9 @@ def wilson(k, n, z=1.96):
 
 
 @torch.no_grad()
-def evaluate(policy, n_env=50, per_env=10, seed=12345, cfg=None, deterministic=True):
-    """policy(obs_tensor) -> action tensor, or an ActorCritic (uses the mean action if deterministic)."""
+def evaluate(policy, n_env=50, per_env=10, seed=12345, cfg=None, deterministic=True, pass_env=False):
+    """policy(obs_tensor) -> action tensor, or an ActorCritic (uses the mean action if deterministic).
+    With pass_env=True it is called as policy(obs_tensor, env), for students that render images."""
     env = GraspBatch(n_env, seed=seed, cfg=cfg)
     if hasattr(policy, "dist"):
         net = policy
@@ -30,7 +31,7 @@ def evaluate(policy, n_env=50, per_env=10, seed=12345, cfg=None, deterministic=T
     steps = np.zeros(n_env, int)
     obs = torch.from_numpy(env.obs)
     while (count < per_env).any():
-        act = policy(obs).numpy()
+        act = np.asarray(policy(obs, env) if pass_env else policy(obs))
         o, r, done, tout, infos = env.step(act)
         ret += r; steps += 1
         for i in np.flatnonzero(done):

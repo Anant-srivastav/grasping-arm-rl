@@ -1,0 +1,44 @@
+"""Camera student: sees an RGB-D image and the arm's own state, never the cube's position.
+
+Image encoder: a few convolutions, then a spatial softmax (Levine et al., 2016), which turns each
+feature map into the (x, y) image position where it is most active. Those "keypoints" are what a
+grasping policy needs: where the cube and the fingers are in the picture.
+"""
+import torch
+import torch.nn as nn
+
+from grasp.ppo import ObsNorm, mlp
+
+# Indices of the teacher observation the student may also see (see GraspBatch._obs): joints (7),
+# joint speeds (7), gripper width (1), hand position (3), gripper command (1), IK target offset (3).
+# Left out: cube position, cube-to-hand offset, cube speed, lift height.
+PROPRIO_IDX = list(range(0, 18)) + list(range(28, 32))
+N_PROPRIO = len(PROPRIO_IDX)
+
+
+class SpatialSoftmax(nn.Module):
+    def forward(self, x):                               # [B, C, H, W] -> [B, 2C]
+        B, C, H, W = x.shape
+        p = torch.softmax(x.reshape(B, C, H * W), -1).reshape(B, C, H, W)
+        ys = torch.linspace(-1, 1, H, device=x.device)
+        xs = torch.linspace(-1, 1, W, device=x.device)
+        ex = (p.sum(2) * xs).sum(-1)
+        ey = (p.sum(3) * ys).sum(-1)
+        return torch.cat([ex, ey], -1)
+
+
+class Student(nn.Module):
+    def __init__(self, channels=4, n_act=4, keypoints=32):
+        super().__init__()
+        self.enc = nn.Sequential(
+            nn.Conv2d(channels, 32, 5, stride=2, padding=2), nn.ELU(),      # 64 -> 32
+            nn.Conv2d(32, 32, 3, padding=1), nn.ELU(),
+            nn.Conv2d(32, keypoints, 3, padding=1),
+            SpatialSoftmax())
+        self.norm = ObsNorm(N_PROPRIO)
+        self.head = mlp(2 * keypoints + N_PROPRIO, (256, 256), n_act)
+
+    def forward(self, img_u8, proprio):
+        """img_u8: uint8 [B, 4, 64, 64]; proprio: float [B, N_PROPRIO]."""
+        kp = self.enc(img_u8.float() / 255.0)
+        return self.head(torch.cat([kp, self.norm(proprio)], -1))

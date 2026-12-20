@@ -18,6 +18,20 @@ Plan and milestones: [PLAN.md](PLAN.md).
 
 Success means the cube is 10 cm above its start, between the fingertips with the gripper closed on it, for 1 s.
 
+## M4: camera student with DAgger (code ready, first numbers)
+
+- **Teacher:** a stateless version of the scripted controller (`grasp/expert.py`), so it can label any state the student reaches. 96.6% on the test set (95% CI 94.6-97.9%), and it recovered in 50/50 deliberately bad starts (gripper shut on nothing, arm pushed off course). A trained PPO teacher can replace it.
+- **Camera:** 64x64 RGB-D from a fixed 3/4 view (`grasp/camera.py`). Depth alone was tried first: the 4 cm cube was a faint 3-pixel bump on the floor.
+- **Student:** convolutions, a spatial softmax (image keypoints), plus the arm's own state; it never sees the cube's position (a test checks this).
+- **Does it see?** Trained on 160 teacher episodes, the student reaches **98% in closed loop** (50 episodes). An identical network given blank images has a clearly higher held-out error (0.039 vs 0.027), so it uses the camera.
+- **DAgger loop works end to end** (render, label, aggregate, retrain, evaluate, save). A first 3-iteration test with only 24 episodes per iteration gave 0%: too little data, not a bug. Defaults are now 150 teacher episodes first, 50 per later iteration, 30 epochs.
+- **Honest caveat:** in this easy setting (one cube, fixed camera, no noise) plain BC from images already works. DAgger's advantage has to be shown where BC breaks: camera noise (`--depth-noise`, `--dropout`), randomized objects (M2), or fewer demos.
+- **Cost:** about 2 minutes per DAgger iteration here (rendering is most of it), so an 8-iteration run is roughly 20-30 minutes.
+
+```bash
+nice -n 10 uv run python -m scripts.train_dagger --run runs/dagger_s0 --iters 8
+```
+
 ## M3: demos and behavior cloning (code ready, first numbers)
 
 All on the fixed 500-episode test set. Collecting 400 demos takes about 10 s (98.3% of scripted attempts succeed; 21,648 env steps).
@@ -76,3 +90,4 @@ Repeat with `--seed 1` and `--seed 2`: the plan reports every method over 3 seed
 8. **An on/off action is not a number to average.** BC with squared error on the gripper output values near 0 at the close decision; the cloned gripper wobbled open and dropped the cube (400 demos: 8.4%). A logistic loss on the gripper's sign, and observing the command actually sent (+1/-1) instead of the raw number: 53.6-98.4%.
 9. **Freeze the normaliser of a cloned policy.** Fine-tuning kept updating the input scaling, which degraded the BC policy (98% to 85%) while its weights were frozen.
 10. **Exploration noise can erase what was cloned.** Std 0.3 dropped training success to 7-21% and PPO then learned from failures; std 0.1 plus a fading BC loss on the demos (DAPG) keeps it near 80%.
+11. **A tiny DAgger test proves the loop, not the method.** 24 episodes per iteration gave 0%; 160 teacher episodes gave 98%. Check data volume before suspecting the algorithm.

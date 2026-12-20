@@ -29,7 +29,7 @@ OBS_DIM = 7 + 7 + 1 + 3 + 3 + 3 + 3 + 1 + 1 + 3   # = 32, see _obs()
 
 
 def build_model(half_size=0.02, mass=0.05, friction=1.0):
-    """Panda scene + a TCP site + one free cube + a fixed depth camera (used from M4)."""
+    """Panda scene + a TCP site + one free cube + the student's fixed depth camera (M4)."""
     spec = mujoco.MjSpec.from_file(str(SCENE))
     spec.delete(spec.key("home"))                 # its qpos no longer fits once the cube exists
     spec.body("hand").add_site(name="tcp", pos=[0, 0, TCP_OFFSET], size=[0.005] * 3)
@@ -38,7 +38,9 @@ def build_model(half_size=0.02, mass=0.05, friction=1.0):
     obj.add_geom(name="obj_geom", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half_size] * 3,
                  mass=mass, friction=[friction, 0.005, 0.0001], condim=4,
                  rgba=[0.85, 0.25, 0.2, 1])
-    spec.worldbody.add_camera(name="front", pos=[1.3, 0, 0.9], xyaxes=[0, 1, 0, -0.747, 0, 0.664])
+    from grasp.camera import CAM_LOOK_AT, CAM_POS, FOVY, look_at_xyaxes
+    spec.worldbody.add_camera(name="student", pos=CAM_POS.tolist(),
+                              xyaxes=look_at_xyaxes(CAM_POS, CAM_LOOK_AT).tolist(), fovy=FOVY)
     return spec.compile()
 
 

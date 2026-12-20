@@ -1,0 +1,54 @@
+"""Checks for the camera student. Run: uv run python -m unittest -v"""
+import unittest
+
+import numpy as np
+import torch
+
+from grasp.camera import RGBDCamera
+from grasp.env import GraspBatch
+from grasp.expert import expert_action
+from grasp.student import PROPRIO_IDX, SpatialSoftmax, Student
+
+
+class TestStudent(unittest.TestCase):
+    def test_student_inputs_do_not_contain_the_cube(self):
+        """Moving only the cube must not change the student's non-image inputs."""
+        env = GraspBatch(1, seed=0)
+        before = env._obs(0)[PROPRIO_IDX].copy()
+        q = env.kin.obj_qadr
+        env.data[0].qpos[q:q + 2] += [0.05, -0.04]
+        import mujoco
+        mujoco.mj_forward(env.m, env.data[0])
+        after = env._obs(0)[PROPRIO_IDX]
+        np.testing.assert_array_equal(before, after)
+        self.assertFalse(np.array_equal(env._obs(0)[18:21], before[15:18]))   # the cube did move
+
+    def test_spatial_softmax_finds_the_peak(self):
+        x = torch.full((1, 1, 9, 9), -50.0)
+        x[0, 0, 2, 6] = 50.0                              # row 2 (y), column 6 (x)
+        ex, ey = SpatialSoftmax()(x)[0]
+        self.assertAlmostEqual(ex.item(), -1 + 2 * 6 / 8, places=4)
+        self.assertAlmostEqual(ey.item(), -1 + 2 * 2 / 8, places=4)
+
+    def test_camera_and_forward_shapes(self):
+        env = GraspBatch(2, seed=1)
+        cam = RGBDCamera(env.m)
+        img = np.stack([cam(d) for d in env.data])
+        self.assertEqual(img.shape, (2, 4, 64, 64))
+        self.assertEqual(img.dtype, np.uint8)
+        out = Student()(torch.from_numpy(img), torch.from_numpy(env.obs[:, PROPRIO_IDX]))
+        self.assertEqual(tuple(out.shape), (2, 4))
+        cam.close()
+
+    def test_expert_succeeds_and_recovers(self):
+        env = GraspBatch(8, seed=4)
+        wins = eps = 0
+        while eps < 24:
+            _, _, done, _, infos = env.step(np.array([expert_action(env, i) for i in range(8)]))
+            for i in np.flatnonzero(done):
+                eps += 1; wins += infos[i]["success"]
+        self.assertGreaterEqual(wins / eps, 0.9)
+
+
+if __name__ == "__main__":
+    unittest.main()

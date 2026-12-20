@@ -37,7 +37,7 @@ def camera_fps(size=64, frames=200):
     r.enable_depth_rendering()
     t0 = time.time()
     for _ in range(frames):
-        r.update_scene(env.data[0], camera="front")
+        r.update_scene(env.data[0], camera="student")
         depth = r.render()
     return frames / (time.time() - t0), depth.shape, float(depth.min()), float(depth.max())
 

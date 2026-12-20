@@ -17,7 +17,7 @@ The result should fit one line, for example: "Behavior cloning from 200 scripted
 | Robot | Franka Panda + its parallel gripper (MuJoCo Menagerie, Apache-2.0) | The standard research arm; good, tested model |
 | Control | 20 Hz end-effector moves (dx, dy, dz, gripper), converted to joint targets by damped least-squares IK; top-down grasp, yaw added in M2 | Joint-space RL on 7 joints wastes most of the budget on a laptop |
 | Observation (teacher) | Joint angles and velocities, gripper opening and command, hand position, IK target offset, object position and velocity | Privileged, as with the Go1 teacher |
-| Observation (student) | Same without object state, plus a 64x64 depth image from a fixed camera | What a real arm would have |
+| Observation (student) | Same without object state, plus a 64x64 RGB-D image from a fixed camera (depth alone showed the 4 cm cube as a faint 3-pixel bump) | What a real arm would have |
 | Success | Object lifted 10 cm above its start and held for 1 s | Matches common benchmarks |
 | Evaluation | 500 episodes on fixed seeds, success rate with a 95% interval; 3 training seeds per method | Lessons from the paper review: seeds and intervals from the start |
 
