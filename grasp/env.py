@@ -1,0 +1,244 @@
+"""Franka Panda cube-lifting environment (MuJoCo, CPU), batched like the Go1 project.
+
+Action (4 numbers in [-1, 1]): move the gripper's centre point (TCP) by up to MAX_MOVE metres
+in x, y, z this control step, and open (+1) or close (-1) the gripper. Damped least-squares IK
+turns the TCP target into joint targets for the arm's position actuators; the hand stays
+pointing straight down.
+"""
+from pathlib import Path
+
+import mujoco
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+SCENE = ROOT / "third_party" / "franka_emika_panda" / "scene.xml"
+
+CTRL_DT = 0.05            # 20 Hz control
+MAX_MOVE = 0.03           # metres per control step
+MAX_STEPS = 120           # 6 s episodes
+LIFT_HEIGHT = 0.10        # success: object 10 cm above its start...
+HOLD_STEPS = 20           # ...held for 1 s while both fingers touch it
+TCP_OFFSET = 0.1034       # hand frame origin to the point between the fingertips
+READY_TCP = np.array([0.5, 0.0, 0.25])
+WORKSPACE_LO = np.array([0.30, -0.30, 0.005])
+WORKSPACE_HI = np.array([0.75, 0.30, 0.45])
+OBJ_X, OBJ_Y = (0.42, 0.62), (-0.15, 0.15)
+
+N_ACT = 4
+OBS_DIM = 7 + 7 + 1 + 3 + 3 + 3 + 3 + 1 + 1   # = 29, see _obs()
+
+
+def build_model(half_size=0.02, mass=0.05, friction=1.0):
+    """Panda scene + a TCP site + one free cube + a fixed depth camera (used from M4)."""
+    spec = mujoco.MjSpec.from_file(str(SCENE))
+    spec.delete(spec.key("home"))                 # its qpos no longer fits once the cube exists
+    spec.body("hand").add_site(name="tcp", pos=[0, 0, TCP_OFFSET], size=[0.005] * 3)
+    obj = spec.worldbody.add_body(name="obj", pos=[0.5, 0, half_size])
+    obj.add_freejoint(name="obj_free")
+    obj.add_geom(name="obj_geom", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half_size] * 3,
+                 mass=mass, friction=[friction, 0.005, 0.0001], condim=4,
+                 rgba=[0.85, 0.25, 0.2, 1])
+    spec.worldbody.add_camera(name="front", pos=[1.3, 0, 0.9], xyaxes=[0, 1, 0, -0.747, 0, 0.664])
+    return spec.compile()
+
+
+class Kin:
+    """Name lookups and the IK step, shared by every environment copy."""
+
+    HOME_Q = np.array([0, 0, 0, -1.57079, 0, 1.57079, -0.7853])
+
+    def __init__(self, model):
+        self.m = model
+        self.tcp = model.site("tcp").id
+        self.obj_body = model.body("obj").id
+        self.obj_geom = model.geom("obj_geom").id
+        self.obj_qadr = model.jnt_qposadr[model.joint("obj_free").id]
+        self.obj_vadr = model.jnt_dofadr[model.joint("obj_free").id]
+        fingers = {model.body("left_finger").id: 0, model.body("right_finger").id: 1}
+        self.finger_of_geom = {g: fingers[model.geom_bodyid[g]] for g in range(model.ngeom)
+                               if model.geom_bodyid[g] in fingers and model.geom_contype[g]}
+        self.lo, self.hi = model.jnt_range[:7, 0], model.jnt_range[:7, 1]
+        self.down = None          # target TCP orientation, set from the ready pose
+        self.ready_q = self._solve_ready()
+
+    def ik_step(self, d, target, damping=0.05):
+        """One damped least-squares step: joint change that moves the TCP toward target
+        (position) and keeps the hand's orientation at self.down."""
+        jp, jr = np.zeros((3, self.m.nv)), np.zeros((3, self.m.nv))
+        mujoco.mj_jacSite(self.m, d, jp, jr, self.tcp)
+        R = d.site_xmat[self.tcp].reshape(3, 3)
+        err_pos = target - d.site_xpos[self.tcp]
+        err_rot = 0.5 * sum(np.cross(R[:, i], self.down[:, i]) for i in range(3))
+        J = np.vstack([jp[:, :7], jr[:, :7]])
+        e = np.concatenate([err_pos, err_rot])
+        return J.T @ np.linalg.solve(J @ J.T + damping ** 2 * np.eye(6), e)
+
+    def _solve_ready(self):
+        d = mujoco.MjData(self.m)
+        d.qpos[:7] = self.HOME_Q
+        mujoco.mj_kinematics(self.m, d)
+        self.down = d.site_xmat[self.tcp].reshape(3, 3).copy()
+        for _ in range(200):
+            mujoco.mj_kinematics(self.m, d)
+            mujoco.mj_comPos(self.m, d)
+            d.qpos[:7] = np.clip(d.qpos[:7] + self.ik_step(d, READY_TCP), self.lo, self.hi)
+        mujoco.mj_kinematics(self.m, d)
+        assert np.linalg.norm(d.site_xpos[self.tcp] - READY_TCP) < 1e-3, "ready-pose IK failed"
+        return d.qpos[:7].copy()
+
+
+class GraspBatch:
+    """n independent copies of the task, stepped in a Python loop (one process)."""
+
+    def __init__(self, n, seed=0, cfg=None):
+        self.cfg = dict(cfg or {})
+        self.m = build_model(**self.cfg.get("model", {}))
+        self.kin = Kin(self.m)
+        self.n_sub = round(CTRL_DT / self.m.opt.timestep)
+        self.rng = np.random.default_rng(seed)
+        self.n = n
+        self.data = [mujoco.MjData(self.m) for _ in range(n)]
+        self.half = self.m.geom_size[self.kin.obj_geom][2]
+        self.t = np.zeros(n, int)
+        self.hold = np.zeros(n, int)
+        self.z0 = np.zeros(n)
+        self.target = np.zeros((n, 3))
+        self.grip = np.ones(n)
+        self.obs = np.zeros((n, OBS_DIM), np.float32)
+        for i in range(n):
+            self._reset(i)
+            self.obs[i] = self._obs(i)
+
+    # --- state helpers -------------------------------------------------------
+    def tcp_pos(self, i):
+        return self.data[i].site_xpos[self.kin.tcp].copy()
+
+    def obj_pos(self, i):
+        return self.data[i].xpos[self.kin.obj_body].copy()
+
+    def is_grasped(self, i):
+        """Gripper commanded closed, fingers stopped at about the object's width (not fully shut),
+        and the object between the fingertips. Contact points flicker between physics substeps,
+        so this geometric test is used for reward and success; contacts stay a diagnostic."""
+        d = self.data[i]
+        width = d.qpos[7] + d.qpos[8]
+        rel = self.obj_pos(i) - self.tcp_pos(i)
+        near = np.linalg.norm(rel[:2]) < 0.02 and -0.045 < rel[2] < 0.02   # may slip down the pads
+        return bool(self.grip[i] < 0 and near and 2 * self.half - 0.01 < width < 2 * self.half + 0.01)
+
+    def finger_contacts(self, i):
+        """(left touches object, right touches object)."""
+        d, k, touch = self.data[i], self.kin, [False, False]
+        for c in d.contact[:d.ncon]:
+            for a, b in ((c.geom1, c.geom2), (c.geom2, c.geom1)):
+                if b == k.obj_geom and a in k.finger_of_geom:
+                    touch[k.finger_of_geom[a]] = True
+        return touch
+
+    # --- reset / step --------------------------------------------------------
+    def _reset(self, i):
+        d, k, r = self.data[i], self.kin, self.rng
+        mujoco.mj_resetData(self.m, d)
+        d.qpos[:7] = k.ready_q + r.normal(0, 0.02, 7)
+        d.qpos[7:9] = 0.04
+        q = k.obj_qadr
+        d.qpos[q:q + 3] = [r.uniform(*OBJ_X), r.uniform(*OBJ_Y), self.half]
+        yaw = r.uniform(-np.pi / 4, np.pi / 4) if self.cfg.get("yaw") else 0.0
+        d.qpos[q + 3:q + 7] = [np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)]
+        d.ctrl[:7], d.ctrl[7] = d.qpos[:7], 255
+        mujoco.mj_forward(self.m, d)
+        self.target[i] = self.tcp_pos(i)
+        self.grip[i] = 1.0
+        self.z0[i] = self.half
+        self.t[i] = self.hold[i] = 0
+
+    def _apply(self, i, a):
+        d, k = self.data[i], self.kin
+        # Move the previous target, not the current TCP: under load the arm lags its target, and
+        # re-basing on the TCP every step turns that lag into a steady drift. The target is kept
+        # within 2 moves of the TCP so it cannot run away while the arm is blocked.
+        tcp = self.tcp_pos(i)
+        tgt = np.clip(self.target[i] + MAX_MOVE * a[:3], tcp - 2 * MAX_MOVE, tcp + 2 * MAX_MOVE)
+        self.target[i] = np.clip(tgt, WORKSPACE_LO, WORKSPACE_HI)
+        self.grip[i] = a[3]
+        mujoco.mj_comPos(self.m, d)
+        d.ctrl[:7] = np.clip(d.qpos[:7] + k.ik_step(d, self.target[i]), k.lo, k.hi)
+        d.ctrl[7] = 255.0 if a[3] > 0 else 0.0
+        mujoco.mj_step(self.m, d, nstep=self.n_sub)
+
+    def _reward(self, i):
+        tcp, obj = self.tcp_pos(i), self.obj_pos(i)
+        grasped = self.is_grasped(i)
+        lift = obj[2] - self.z0[i]
+        reach = 1 - np.tanh(10 * np.linalg.norm(tcp - obj))
+        r = reach + 0.5 * grasped + (2.0 * min(max(lift, 0) / LIFT_HEIGHT, 1) if grasped else 0.0)
+        self.hold[i] = self.hold[i] + 1 if (grasped and lift >= LIFT_HEIGHT) else 0
+        success = self.hold[i] >= HOLD_STEPS
+        lost = abs(obj[0] - 0.5) > 0.4 or abs(obj[1]) > 0.4 or obj[2] < -0.05
+        if success:
+            r += 10.0
+        return r, success, lost, dict(grasped=grasped, lift=lift, contacts=self.finger_contacts(i))
+
+    def step(self, actions):
+        """actions [n, 4] in [-1, 1]. Returns obs, rew, done, timeout, infos; done envs reset."""
+        actions = np.clip(np.asarray(actions, dtype=np.float64), -1, 1)
+        rew = np.zeros(self.n, np.float32)
+        done = np.zeros(self.n, bool)
+        tout = np.zeros(self.n, bool)
+        infos = []
+        for i in range(self.n):
+            self._apply(i, actions[i])
+            self.t[i] += 1
+            r, success, lost, info = self._reward(i)
+            rew[i] = r
+            tout[i] = self.t[i] >= MAX_STEPS and not (success or lost)
+            done[i] = success or lost or tout[i]
+            info.update(success=success, lost=lost)
+            if done[i]:
+                self._reset(i)
+            self.obs[i] = self._obs(i)
+            infos.append(info)
+        return self.obs.copy(), rew, done, tout, infos
+
+    def _obs(self, i):
+        d, k = self.data[i], self.kin
+        tcp, obj = self.tcp_pos(i), self.obj_pos(i)
+        width = d.qpos[7] + d.qpos[8]
+        return np.concatenate([
+            d.qpos[:7], 0.1 * d.qvel[:7], [width / 0.08],
+            tcp, obj, obj - tcp, d.qvel[k.obj_vadr:k.obj_vadr + 3],
+            [obj[2] - self.z0[i]], [self.grip[i]],
+        ]).astype(np.float32)
+
+
+def scripted_action(env, i, phase, noise=0.0, rng=None):
+    """Hand-written grasp: above -> down -> close -> lift. Returns (action, new_phase).
+    phase is the controller's own memory (0..3) plus a step counter for closing (phase 2.x).
+    While closing and lifting, x and y stay at the current target: aiming at the object or the
+    TCP while carrying it makes the arm drift sideways."""
+    tcp, obj = env.tcp_pos(i), env.obj_pos(i)
+    above = obj + [0, 0, 0.08]
+    if phase == 0:
+        goal, grip = above, 1.0
+        if np.linalg.norm((tcp - above)[:2]) < 0.008 and abs(tcp[2] - above[2]) < 0.015:
+            phase = 1
+    elif phase == 1:
+        goal, grip = obj + [0, 0, 0.005], 1.0
+        if np.linalg.norm(tcp - goal) < 0.01:
+            phase = 2.0
+    elif phase < 3:                                   # close for 8 steps without moving
+        goal, grip = env.target[i].copy(), -1.0       # hold the target still
+        phase = round(phase + 0.125, 3)
+        if phase >= 3:
+            phase = 3
+    else:
+        goal = env.target[i].copy()                   # straight up: never chase the lagging TCP
+        goal[2] = env.z0[i] + LIFT_HEIGHT + 0.05
+        grip = -1.0
+    # Steer the IK target, not the TCP: the env accumulates the target, so aiming from the TCP
+    # (which lags) would overshoot.
+    a = np.append(np.clip((goal - env.target[i]) / MAX_MOVE, -1, 1), grip)
+    if noise and rng is not None and phase in (0, 1):  # vary the approach only; noise while
+                                                       # closing or lifting builds up in the target
+        a[:3] = np.clip(a[:3] + rng.normal(0, noise, 3), -1, 1)
+    return a, phase

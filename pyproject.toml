@@ -1,0 +1,10 @@
+[project]
+name = "grasping-arm-rl"
+version = "0.1.0"
+description = "Franka Panda learns to grasp in MuJoCo: scripted demos, PPO, BC, and a camera student (built with an AI coding agent)"
+requires-python = ">=3.12"
+dependencies = [
+    "mujoco>=4.1.0",
+    "numpy>=2.5.5",
+    "torch>=2.15.0",
+]
