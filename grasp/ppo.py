@@ -80,8 +80,10 @@ class PPO:
             adv[t] = gae
         return adv
 
-    def update(self, obs, act, logp, val, rew, done, last_val):
-        """Tensors shaped [T, N, ...]. Returns a stats dict."""
+    def update(self, obs, act, logp, val, rew, done, last_val, train_actor=True, aux=None, aux_coef=0.0):
+        """Tensors shaped [T, N, ...]. Returns a stats dict. train_actor=False trains only the
+        critic (warm-up before fine-tuning a behavior-cloned actor). aux() returns an extra actor
+        loss (e.g. BC on demos, as in DAPG) added with weight aux_coef."""
         adv = self.advantages(rew, val, done, last_val)
         ret = adv + val
         flat = lambda x: x.reshape(-1, *x.shape[2:])
@@ -100,7 +102,7 @@ class PPO:
                 ratio = (new_logp - logp[idx]).exp()
                 with torch.no_grad():
                     kl = (logp[idx] - new_logp).mean().abs()
-                    if self.desired_kl:
+                    if self.desired_kl and train_actor:
                         if kl > 2 * self.desired_kl:
                             self.lr = max(1e-5, self.lr / 1.5)
                         elif kl < self.desired_kl / 2:
@@ -112,7 +114,9 @@ class PPO:
                 v_clip = val[idx] + (v - val[idx]).clamp(-self.clip, self.clip)
                 vl = torch.max((v - ret[idx]) ** 2, (v_clip - ret[idx]) ** 2).mean()
                 entropy = d.entropy().sum(-1).mean()
-                loss = pi + self.vcoef * vl - self.ent * entropy
+                loss = (pi - self.ent * entropy if train_actor else 0.0) + self.vcoef * vl
+                if train_actor and aux is not None and aux_coef > 0:
+                    loss = loss + aux_coef * aux()
                 self.opt.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(self.net.parameters(), self.max_grad)

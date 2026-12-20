@@ -18,6 +18,28 @@ Plan and milestones: [PLAN.md](PLAN.md).
 
 Success means the cube is 10 cm above its start, between the fingertips with the gripper closed on it, for 1 s.
 
+## M3: demos and behavior cloning (code ready, first numbers)
+
+All on the fixed 500-episode test set. Collecting 400 demos takes about 10 s (98.3% of scripted attempts succeed; 21,648 env steps).
+
+| Demos (env steps to collect) | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| 50 (~2.7k) | 68.2% | - | - |
+| 100 (~5.8k) | 84.0% | - | - |
+| 200 (~10.8k) | 97.8% | 99.8% | 68.6% |
+| 400 (~21.6k) | 53.6% | 98.4% | 85.4% |
+
+**What this already shows:** BC can match the scripted controller from about 200 demos, but **the same data gives 54-100% depending on the training seed**, while the validation losses are almost the same. Offline imitation error does not predict closed-loop success, because small mistakes take the arm to states the demos never visited. That is the problem DAgger solves (M4). The final comparison should use 5 BC seeds; BC is cheap.
+
+**BC then PPO** (`train_ppo --init runs/bc_200_s0/bc.pt --critic-warmup 10 --bc-coef 1.0`): works end to end, keeps 97% during critic warm-up, and raises training success from 60% to about 80%. Test success still swings (56-89% in a 60k-step check). **Open issue:** with exploration std 0.1 the KL stays at 0.02-0.03 even at the minimum learning rate, so fine-tuning steps are too big. Try a lower lr floor or a KL target scaled to the std in the real M3 runs.
+
+```bash
+uv run python -m scripts.collect_demos --episodes 400 --out demos/demos_400.npz
+uv run python -m scripts.train_bc --n-demos 200 --seed 0 --run runs/bc_200_s0
+nice -n 10 uv run python -m scripts.train_ppo --run runs/bcppo_s0 --init runs/bc_200_s0/bc.pt \
+    --critic-warmup 10 --bc-coef 1.0 --total-steps 5e6
+```
+
 ## M1: PPO code ready, training not started
 
 | Item | State |
@@ -40,9 +62,9 @@ Repeat with `--seed 1` and `--seed 2`: the plan reports every method over 3 seed
 
 - **Robot:** Franka Panda with its gripper, from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) (Apache-2.0, commit 526cc49), in `third_party/`.
 - **Action:** 4 numbers in [-1, 1] at 20 Hz: move the fingertip point up to 3 cm in x, y, z, and open or close. Damped least-squares IK turns this into joint targets and keeps the hand pointing down.
-- **Observation (teacher):** 29 numbers: joints, joint speeds, gripper width, hand and cube positions, cube speed, lift height, gripper command.
+- **Observation (teacher):** 32 numbers: joints, joint speeds, gripper width, hand and cube positions, cube speed, lift height, gripper command (+1/-1), and the IK target's offset from the hand.
 
-## Lessons from M0 (each one was a real bug)
+## Lessons (each one was a real bug or a real result)
 
 1. **Contacts flicker.** Finger-cube contacts come and go between physics substeps, so "both fingers touching" broke the 1 s hold. "Grasped" is now geometric: gripper closed, fingers stopped at the cube's width, cube between the fingertips.
 2. **Moving relative to the hand causes drift.** The arm lags its target under load, so adding each move to the current hand position drifted about 5 cm during a lift. Moves are now added to the previous target, capped near the hand: 0.2 cm drift.
@@ -50,3 +72,7 @@ Repeat with `--seed 1` and `--seed 2`: the plan reports every method over 3 seed
 4. **The cube slips down the finger pads** but stays held, so the "between the fingertips" test allows 4.5 cm below the fingertip point.
 5. **Update the observation normaliser after the PPO step, not before.** Changing it between acting and learning changes the network's inputs, which PPO reads as a huge policy change: the KL spiked and the adaptive learning rate fell to 1e-5 in three iterations.
 6. **Stagger episode starts.** All environments started together and ended together, so most training iterations saw no finished episodes.
+7. **Let the policy see what the expert sees.** The scripted controller steers the IK target, which the observation did not include. Its offset from the hand is now observed.
+8. **An on/off action is not a number to average.** BC with squared error on the gripper output values near 0 at the close decision; the cloned gripper wobbled open and dropped the cube (400 demos: 8.4%). A logistic loss on the gripper's sign, and observing the command actually sent (+1/-1) instead of the raw number: 53.6-98.4%.
+9. **Freeze the normaliser of a cloned policy.** Fine-tuning kept updating the input scaling, which degraded the BC policy (98% to 85%) while its weights were frozen.
+10. **Exploration noise can erase what was cloned.** Std 0.3 dropped training success to 7-21% and PPO then learned from failures; std 0.1 plus a fading BC loss on the demos (DAPG) keeps it near 80%.

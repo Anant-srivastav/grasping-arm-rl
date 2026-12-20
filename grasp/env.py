@@ -25,7 +25,7 @@ WORKSPACE_HI = np.array([0.75, 0.30, 0.45])
 OBJ_X, OBJ_Y = (0.42, 0.62), (-0.15, 0.15)
 
 N_ACT = 4
-OBS_DIM = 7 + 7 + 1 + 3 + 3 + 3 + 3 + 1 + 1   # = 29, see _obs()
+OBS_DIM = 7 + 7 + 1 + 3 + 3 + 3 + 3 + 1 + 1 + 3   # = 32, see _obs()
 
 
 def build_model(half_size=0.02, mass=0.05, friction=1.0):
@@ -162,7 +162,7 @@ class GraspBatch:
         tcp = self.tcp_pos(i)
         tgt = np.clip(self.target[i] + MAX_MOVE * a[:3], tcp - 2 * MAX_MOVE, tcp + 2 * MAX_MOVE)
         self.target[i] = np.clip(tgt, WORKSPACE_LO, WORKSPACE_HI)
-        self.grip[i] = a[3]
+        self.grip[i] = 1.0 if a[3] > 0 else -1.0   # the command actually sent, not the raw number
         mujoco.mj_comPos(self.m, d)
         d.ctrl[:7] = np.clip(d.qpos[:7] + k.ik_step(d, self.target[i]), k.lo, k.hi)
         d.ctrl[7] = 255.0 if a[3] > 0 else 0.0
@@ -210,6 +210,7 @@ class GraspBatch:
             d.qpos[:7], 0.1 * d.qvel[:7], [width / 0.08],
             tcp, obj, obj - tcp, d.qvel[k.obj_vadr:k.obj_vadr + 3],
             [obj[2] - self.z0[i]], [self.grip[i]],
+            self.target[i] - tcp,   # the IK target the actions move; the arm lags it under load
         ]).astype(np.float32)
 
 

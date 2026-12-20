@@ -14,16 +14,17 @@ os.environ["OMP_NUM_THREADS"] = "1"   # inherited by the env workers
 import numpy as np
 import torch
 
+from grasp.bc import bc_loss, load_demos
 from grasp.env import N_ACT, OBS_DIM
 from grasp.evaluate import evaluate
 from grasp.ppo import PPO, ActorCritic
 from grasp.vec_env import SubprocVec
 
 
-def save(path, net, ppo, it, steps, best):
+def save(path, net, ppo, it, steps, best, freeze_norm=False):
     tmp = path + ".tmp"
     torch.save(dict(net=net.state_dict(), opt=ppo.opt.state_dict(), lr=ppo.lr, it=it, steps=steps,
-                    best=best), tmp)
+                    best=best, freeze_norm=freeze_norm), tmp)
     os.replace(tmp, path)
 
 
@@ -43,6 +44,16 @@ def main():
     ap.add_argument("--ent", type=float, default=0.0)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--cfg", default="{}", help="env config overrides as JSON")
+    ap.add_argument("--init", default="", help="start from this checkpoint's policy (e.g. a BC run's bc.pt)")
+    ap.add_argument("--finetune-std", type=float, default=0.1,
+                    help="exploration std when starting from --init; larger noise wrecks a cloned policy")
+    ap.add_argument("--bc-coef", type=float, default=0.0,
+                    help="weight of a BC loss on demos added to PPO (DAPG-style); fades to 0")
+    ap.add_argument("--bc-decay-iters", type=int, default=200, help="iterations over which --bc-coef fades")
+    ap.add_argument("--demos", default="demos/demos_400.npz")
+    ap.add_argument("--n-demos", type=int, default=200)
+    ap.add_argument("--critic-warmup", type=int, default=0,
+                    help="iterations that train only the critic (use with --init)")
     a = ap.parse_args()
 
     torch.set_num_threads(a.threads)
@@ -57,15 +68,35 @@ def main():
     net = ActorCritic(OBS_DIM, N_ACT, init_std=a.init_std)
     ppo = PPO(net, lr=a.lr, ent=a.ent)
     it, steps, best = 0, 0, -1.0
+    # A policy trained with a fixed normaliser (BC) breaks if its input scaling moves under it.
+    freeze_norm = bool(a.init)
     if os.path.exists(ckpt):
         s = torch.load(ckpt, weights_only=False)
         net.load_state_dict(s["net"]); ppo.opt.load_state_dict(s["opt"])
         ppo.lr, it, steps, best = s["lr"], s["it"], s["steps"], s["best"]
+        freeze_norm = s.get("freeze_norm", False)
         print(f"resumed it={it} steps={steps:,} best_eval={best:.3f}", flush=True)
+    elif a.init:
+        s = torch.load(a.init, weights_only=False)
+        net.load_state_dict(s["net"])            # actor + normaliser; critic is untrained
+        with torch.no_grad():
+            net.log_std.fill_(float(np.log(a.finetune_std)))
+        print(f"initialised from {a.init} (demo env steps: {s.get('env_steps', 0):,})", flush=True)
+    # A policy trained with a fixed normaliser (BC) breaks if its input scaling moves under it.
+    demo_steps = int(torch.load(a.init, weights_only=False).get("env_steps", 0)) if a.init else 0
 
     stop = {"flag": False}
     signal.signal(signal.SIGTERM, lambda *_: stop.update(flag=True))
     signal.signal(signal.SIGINT, lambda *_: stop.update(flag=True))
+
+    aux = None
+    if a.bc_coef > 0:
+        d_obs, d_act, *_ = load_demos(a.demos, a.n_demos)
+        d_obs, d_act = torch.from_numpy(d_obs), torch.from_numpy(np.clip(d_act, -1, 1))
+
+        def aux():
+            b = torch.randint(0, len(d_obs), (256,))
+            return bc_loss(net.act_mean(d_obs[b]), d_act[b])
 
     venv = SubprocVec(a.workers, a.envs_per_worker, seed=a.seed * 7919 + it, cfg=cfg | {"desync": True})
     N, T = venv.n, a.steps_per_env
@@ -98,15 +129,18 @@ def main():
                     obs = torch.from_numpy(o)
                 last_val = net.value(obs)
             t_coll = time.time() - t0
-            st = ppo.update(B_obs, B_act, B_logp, B_val, B_rew, B_done, last_val)
+            fade = max(0.0, 1 - max(0, it - a.critic_warmup) / a.bc_decay_iters)
+            st = ppo.update(B_obs, B_act, B_logp, B_val, B_rew, B_done, last_val,
+                            train_actor=it >= a.critic_warmup, aux=aux, aux_coef=a.bc_coef * fade)
             # Update the normaliser only after the PPO step: changing it between acting and learning
             # changes the network's inputs, which looks like a big policy change (KL spike) and
             # makes the adaptive learning rate collapse.
-            net.norm.update(B_obs)
+            if not freeze_norm:
+                net.norm.update(B_obs)
             it += 1; session += 1; steps += N * T
             dt = time.time() - t0
 
-            rec = dict(it=it, steps=steps, fps=N * T / dt, coll_s=t_coll, upd_s=dt - t_coll,
+            rec = dict(it=it, steps=steps, demo_env_steps=demo_steps, fps=N * T / dt, coll_s=t_coll, upd_s=dt - t_coll,
                        rew_per_step=B_rew.mean().item(), std=net.log_std.exp().mean().item(),
                        time=time.time(), **st)
             recent = (recent + finished)[-200:]
@@ -119,7 +153,7 @@ def main():
                 rec.update({f"eval_{k}": v for k, v in ev.items()})
                 if ev["success"] > best:
                     best = ev["success"]
-                    save(best_path, net, ppo, it, steps, best)
+                    save(best_path, net, ppo, it, steps, best, freeze_norm)
             logf.write(json.dumps(rec) + "\n"); logf.flush()
             if it % 10 == 0 or session <= 3 or "eval_success" in rec:
                 ev = f" | eval {rec['eval_success']:.1%} [{rec['eval_ci95'][0]:.0%}-{rec['eval_ci95'][1]:.0%}]" \
@@ -129,11 +163,11 @@ def main():
                       f"succ {rec.get('train_success', float('nan')):.2f} std {rec['std']:.2f} "
                       f"kl {st['kl']:.4f} lr {ppo.lr:.1e}{ev}", flush=True)
             if it % 10 == 0:
-                save(ckpt, net, ppo, it, steps, best)
+                save(ckpt, net, ppo, it, steps, best, freeze_norm)
             if a.max_iters and session >= a.max_iters:
                 break
     finally:
-        save(ckpt, net, ppo, it, steps, best)
+        save(ckpt, net, ppo, it, steps, best, freeze_norm)
         venv.close()
         print(f"saved it={it} steps={steps:,} best_eval={best:.3f}", flush=True)
 
