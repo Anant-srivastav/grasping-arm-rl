@@ -18,7 +18,26 @@ Plan and milestones: [PLAN.md](PLAN.md).
 
 Success means the cube is 10 cm above its start, between the fingertips with the gripper closed on it, for 1 s.
 
-## M4: camera student with DAgger (code ready, first numbers)
+## M4: camera student with DAgger (first full run done)
+
+**Result (seed 0, clean camera, 8 iterations, 25k labelled frames):** the camera student matches its privileged teacher.
+
+| Policy | Sees | Test success (500 episodes, 95% CI) |
+|---|---|---|
+| Teacher (stateless expert) | exact cube position | 96.6% (94.6-97.9%) |
+| Student after iteration 0 (plain cloning, 7k frames) | camera + arm state | 83% on 100 episodes (74-89%) |
+| **Student, last iteration** (not selected) | camera + arm state | **96.2% (94.1-97.6%)** |
+| Student, "best" iteration (2) | camera + arm state | 99.2% (98.0-99.7%), *optimistic: see below* |
+
+Per-iteration success on 100 episodes: 83, 98, 100, 93, 92, 93, 96, 95%. One DAgger round took the student from 83% to 98%; after that it stays in the low-to-high 90s, which is within the noise of 100-episode checks.
+
+**Caveat, found and fixed:** in this run the "best" iteration was picked with episodes that were also part of the 500-episode test set, so 99.2% is slightly optimistic. Training now picks checkpoints on separate validation episodes (`VAL_SEED`), in both DAgger and PPO. The honest number for this run is the last iteration's **96.2%**.
+
+### Noisy-camera comparison (built, not yet run)
+
+`scripts/compare_noise.py` compares plain BC with DAgger at equal data (BC is the same loop with the teacher always driving), with a clean camera, a noisy one (1 cm depth jitter, 5% dead depth pixels, RGB grain), and clean-trained models tested on the noisy camera. A tiny dry run passed through every cell. The full grid is 12 trainings + 6 re-tests over 3 seeds, about 7-8 hours of CPU.
+
+### Setup notes
 
 - **Teacher:** a stateless version of the scripted controller (`grasp/expert.py`), so it can label any state the student reaches. 96.6% on the test set (95% CI 94.6-97.9%), and it recovered in 50/50 deliberately bad starts (gripper shut on nothing, arm pushed off course). A trained PPO teacher can replace it.
 - **Camera:** 64x64 RGB-D from a fixed 3/4 view (`grasp/camera.py`). Depth alone was tried first: the 4 cm cube was a faint 3-pixel bump on the floor.
@@ -91,3 +110,4 @@ Repeat with `--seed 1` and `--seed 2`: the plan reports every method over 3 seed
 9. **Freeze the normaliser of a cloned policy.** Fine-tuning kept updating the input scaling, which degraded the BC policy (98% to 85%) while its weights were frozen.
 10. **Exploration noise can erase what was cloned.** Std 0.3 dropped training success to 7-21% and PPO then learned from failures; std 0.1 plus a fading BC loss on the demos (DAPG) keeps it near 80%.
 11. **A tiny DAgger test proves the loop, not the method.** 24 episodes per iteration gave 0%; 160 teacher episodes gave 98%. Check data volume before suspecting the algorithm.
+12. **Never choose a model with test episodes.** The per-iteration check used the first 100 of the 500 test episodes, so the "best" DAgger iteration scored 99.2%, while the last iteration, chosen blind, scored 96.2%. Checkpoints are now picked on a separate validation seed.

@@ -7,6 +7,9 @@ import torch
 
 from grasp.env import GraspBatch
 
+TEST_SEED = 12345   # the fixed test set: report results on it, never choose models with it
+VAL_SEED = 54321    # validation episodes for picking checkpoints during training
+
 
 def wilson(k, n, z=1.96):
     if n == 0:
@@ -18,7 +21,7 @@ def wilson(k, n, z=1.96):
 
 
 @torch.no_grad()
-def evaluate(policy, n_env=50, per_env=10, seed=12345, cfg=None, deterministic=True, pass_env=False):
+def evaluate(policy, n_env=50, per_env=10, seed=TEST_SEED, cfg=None, deterministic=True, pass_env=False):
     """policy(obs_tensor) -> action tensor, or an ActorCritic (uses the mean action if deterministic).
     With pass_env=True it is called as policy(obs_tensor, env), for students that render images."""
     env = GraspBatch(n_env, seed=seed, cfg=cfg)

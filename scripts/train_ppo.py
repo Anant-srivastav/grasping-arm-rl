@@ -16,7 +16,7 @@ import torch
 
 from grasp.bc import bc_loss, load_demos
 from grasp.env import N_ACT, OBS_DIM
-from grasp.evaluate import evaluate
+from grasp.evaluate import VAL_SEED, evaluate
 from grasp.ppo import PPO, ActorCritic
 from grasp.vec_env import SubprocVec
 
@@ -149,7 +149,7 @@ def main():
                 rec.update(episodes=len(f), ep_return=f[:, 0].mean(), ep_len=f[:, 1].mean(),
                            train_success=f[:, 2].mean(), lost=f[:, 3].mean())
             if it % a.eval_every == 0:
-                ev = evaluate(net, n_env=50, per_env=max(1, a.eval_episodes // 50))
+                ev = evaluate(net, n_env=50, per_env=max(1, a.eval_episodes // 50), seed=VAL_SEED)
                 rec.update({f"eval_{k}": v for k, v in ev.items()})
                 if ev["success"] > best:
                     best = ev["success"]

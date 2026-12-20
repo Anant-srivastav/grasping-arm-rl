@@ -18,7 +18,7 @@ import torch
 from grasp.bc import bc_loss
 from grasp.camera import RGBDCamera
 from grasp.env import GraspBatch
-from grasp.evaluate import evaluate
+from grasp.evaluate import VAL_SEED, evaluate
 from grasp.expert import expert_action
 from grasp.student import PROPRIO_IDX, Student
 
@@ -128,7 +128,8 @@ def main():
         fit(net, *data, epochs=a.epochs)
         net.eval()
         epol = StudentPolicy(net, GraspBatch(1).m, eval_noise, seed=99)
-        ev = evaluate(epol, n_env=50, per_env=max(1, a.eval_episodes // 50), pass_env=True)
+        # validation episodes, not the test set: the best iteration is chosen with these
+        ev = evaluate(epol, n_env=50, per_env=max(1, a.eval_episodes // 50), seed=VAL_SEED, pass_env=True)
         epol.cam.close()
         net.train()
         rec = dict(iter=k, beta=beta, rollout_success=roll_succ, samples=len(data[0]),
