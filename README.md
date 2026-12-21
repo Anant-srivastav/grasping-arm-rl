@@ -10,9 +10,9 @@ Plan and milestones: [PLAN.md](PLAN.md). Draft write-up: [docs/REPORT.md](docs/R
 
 ![Three teachers](docs/fig/teachers.png)
 
-| Scripted expert, randomized scenes | Camera student (DAgger) | PPO reward hack: never finishes the hold |
+| Scripted expert, randomized scenes | Camera student (PPO teacher), randomized scenes, 4 episodes in a row | PPO reward hack: never finishes the hold |
 |---|---|---|
-| ![](docs/expert_rand.gif) | ![](docs/student_clean.gif) | ![](docs/ppo_hover.gif) |
+| ![](docs/expert_rand.gif) | ![](docs/student_ppo_rand.gif) | ![](docs/ppo_hover.gif) |
 
 ## M0: environment and scripted grasp (done)
 

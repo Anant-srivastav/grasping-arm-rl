@@ -65,8 +65,9 @@ def overlay(frame, lines, inset=None):
     if inset is not None:                                # student view: RGB and depth, 64 -> 96 px
         rgb = Image.fromarray(inset[:3].transpose(1, 2, 0)).resize((96, 96), Image.NEAREST)
         dep = Image.fromarray(inset[3]).convert("RGB").resize((96, 96), Image.NEAREST)
-        img.paste(rgb, (W - 200, 8)); img.paste(dep, (W - 100, 8))
-        d.text((W - 200, 108), "student RGB    depth", fill=(255, 255, 255))
+        y = H - 96 - 20                                  # bottom right: the lifted cube is top centre
+        img.paste(rgb, (W - 200, y)); img.paste(dep, (W - 100, y))
+        d.text((W - 200, y + 100), "student RGB    depth", fill=(255, 255, 255))
     return np.asarray(img)
 
 
