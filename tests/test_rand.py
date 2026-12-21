@@ -181,3 +181,11 @@ class TestShoves(unittest.TestCase):
         for _ in range(40):
             env.step(np.array([expert_action(env, 0)]))
         self.assertFalse(env.shoved.any())
+
+    def test_shove_probability_skips_some_episodes(self):
+        env = GraspBatch(1, seed=9, cfg={"shove": {"at": [2, 2], "speed": [1.0, 1.0], "p": 0.5}})
+        got = []
+        for _ in range(40):
+            env._reset(0)
+            got.append(not env.shoved[0])          # True: a shove is still to come
+        self.assertTrue(8 < sum(got) < 32)

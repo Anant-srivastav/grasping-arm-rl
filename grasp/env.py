@@ -46,6 +46,7 @@ RAND_FULL = {
 # Shoves (test only): cfg["shove"] = {"speed": [lo, hi]} (m/s, random horizontal direction) plus
 #   "at": [first, last] - once per episode at a random control step in that range (object on the table)
 #   "held": true        - once per episode, the first step the object is grasped and 5 cm up
+#   "p": 0.5            - optional: only this fraction of episodes gets a shove (for training)
 # Unseen sizes: cfg["rand_extra"] overrides RAND_FULL keys, e.g. {"size": [0.0125, 0.015]} (2.5-3 cm).
 # M2 gripper: 20x stiffer fingers, about 20 N per finger on a 4 cm cube (the real Franka Hand: up to
 # 70 N continuous). 4000 N/m was tried and is too stiff: the fingers sink 2 mm into the cube and
@@ -243,7 +244,7 @@ class GraspBatch:
         self.t[i] = self.hold[i] = 0
         self.won[i] = False
         sh = self.cfg.get("shove")
-        self.shoved[i] = False
+        self.shoved[i] = bool(sh and "p" in sh and r.random() >= sh["p"])   # True: no shove this episode
         self.shove_t[i] = r.integers(sh["at"][0], sh["at"][1] + 1) if sh and "at" in sh else -1
 
     def _apply(self, i, a):
