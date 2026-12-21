@@ -52,6 +52,8 @@ def main():
     ap.add_argument("--bc-decay-iters", type=int, default=200, help="iterations over which --bc-coef fades")
     ap.add_argument("--demos", default="demos/demos_400.npz")
     ap.add_argument("--n-demos", type=int, default=200)
+    ap.add_argument("--continue-success", action="store_true",
+                    help="training envs keep going after success (evaluation unchanged)")
     ap.add_argument("--critic-warmup", type=int, default=0,
                     help="iterations that train only the critic (use with --init)")
     a = ap.parse_args()
@@ -98,7 +100,7 @@ def main():
             b = torch.randint(0, len(d_obs), (256,))
             return bc_loss(net.act_mean(d_obs[b]), d_act[b])
 
-    venv = SubprocVec(a.workers, a.envs_per_worker, seed=a.seed * 7919 + it, cfg=cfg | {"desync": True})
+    venv = SubprocVec(a.workers, a.envs_per_worker, seed=a.seed * 7919 + it, cfg=cfg | {"desync": True, "continue_success": a.continue_success})
     N, T = venv.n, a.steps_per_env
     obs = torch.from_numpy(venv.obs)
     ep_ret, ep_len = np.zeros(N), np.zeros(N, int)

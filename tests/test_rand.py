@@ -71,6 +71,21 @@ class TestRandomization(unittest.TestCase):
                 eps += 1; wins += infos[i]["success"]
         self.assertGreaterEqual(wins / eps, 0.9)
 
+    def test_continue_success_runs_full_episode_and_pays_bonus_once(self):
+        from grasp.env import MAX_STEPS
+        env = GraspBatch(4, seed=2, cfg={"continue_success": True})
+        bonus_steps, ends = np.zeros(4, int), []
+        for t in range(MAX_STEPS):
+            _, rew, done, tout, infos = env.step(np.array([expert_action(env, i) for i in range(4)]))
+            bonus_steps += rew > 9.0                      # only the one-off +10 can push a step past 9
+            for i in np.flatnonzero(done):
+                ends.append((t + 1, infos[i]["success"], tout[i]))
+        self.assertEqual(len(ends), 4)
+        for length, success, timed_out in ends:
+            self.assertEqual(length, MAX_STEPS)           # success did not end the episode
+            self.assertTrue(success and not timed_out)
+        np.testing.assert_array_equal(bonus_steps, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

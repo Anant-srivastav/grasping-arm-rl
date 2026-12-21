@@ -141,6 +141,7 @@ class GraspBatch:
         self.half = np.full(n, self.m.geom_size[self.kin.obj_geom][2])
         self.t = np.zeros(n, int)
         self.hold = np.zeros(n, int)
+        self.won = np.zeros(n, bool)      # continue_success mode: succeeded earlier this episode
         self.z0 = np.zeros(n)
         self.target = np.zeros((n, 3))
         self.grip = np.ones(n)
@@ -225,6 +226,7 @@ class GraspBatch:
         self.grip[i] = 1.0
         self.z0[i] = self.half[i]
         self.t[i] = self.hold[i] = 0
+        self.won[i] = False
 
     def _apply(self, i, a):
         d, k = self.data[i], self.kin
@@ -249,7 +251,7 @@ class GraspBatch:
         self.hold[i] = self.hold[i] + 1 if (grasped and lift >= LIFT_HEIGHT) else 0
         success = self.hold[i] >= HOLD_STEPS
         lost = abs(obj[0] - 0.5) > 0.4 or abs(obj[1]) > 0.4 or obj[2] < -0.05
-        if success:
+        if self.hold[i] == HOLD_STEPS:   # paid once, even when success does not end the episode
             r += 10.0
         return r, success, lost, dict(grasped=grasped, lift=lift, contacts=self.finger_contacts(i))
 
@@ -265,8 +267,18 @@ class GraspBatch:
             self.t[i] += 1
             r, success, lost, info = self._reward(i)
             rew[i] = r
-            tout[i] = self.t[i] >= MAX_STEPS and not (success or lost)
-            done[i] = success or lost or tout[i]
+            if self.cfg.get("continue_success"):
+                # Training only: success no longer ends the episode. When it did, a policy could
+                # earn more by hovering just under the lift line (3.5 per step) than by finishing
+                # (+10 once, then nothing). Now holding above the line keeps paying.
+                self.won[i] = self.won[i] or success
+                end = lost or self.t[i] >= MAX_STEPS
+                success = bool(end and self.won[i] and not lost)
+                tout[i] = end and not (success or lost)
+                done[i] = end
+            else:
+                tout[i] = self.t[i] >= MAX_STEPS and not (success or lost)
+                done[i] = success or lost or tout[i]
             info.update(success=success, lost=lost)
             if done[i]:
                 self._reset(i)
