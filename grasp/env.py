@@ -40,6 +40,10 @@ RAND_FULL = {
     "light": (0.4, 1.0),          # brightness scale, plus up to 0.3 m of light position jitter
     "camera": (0.02, 2.0),        # camera position jitter (m) and rotation jitter (degrees)
 }
+# Optional keys, not in RAND_FULL, so every trained policy keeps the scenes it was trained on:
+#   "cylinder": p     - with probability p the object is an upright cylinder (radius = height/2 =
+#                       the drawn half-size), so the grasp width stays 2 x half-size
+# Unseen sizes: cfg["rand_extra"] overrides RAND_FULL keys, e.g. {"size": [0.0125, 0.015]} (2.5-3 cm).
 # M2 gripper: 20x stiffer fingers, about 20 N per finger on a 4 cm cube (the real Franka Hand: up to
 # 70 N continuous). 4000 N/m was tried and is too stiff: the fingers sink 2 mm into the cube and
 # squeeze it out. The force limit is the real hand's peak of 140 N.
@@ -134,6 +138,7 @@ class GraspBatch:
         self.n = n
         rand = self.cfg.get("rand")
         self.rand = dict(RAND_FULL) if rand is True else dict(rand or {})
+        self.rand.update(self.cfg.get("rand_extra", {}))     # held-out test conditions (M2)
         # Randomized physics needs one model per copy (masses and sizes live in the model).
         # Without randomization every copy shares self.m, exactly as before.
         self.models = [copy.deepcopy(self.m) for _ in range(n)] if self.rand else [self.m] * n
@@ -186,11 +191,16 @@ class GraspBatch:
         g, b = k.obj_geom, k.obj_body
         h = r.uniform(*R["size"]) if "size" in R else base.geom_size[g][0]
         mass = r.uniform(*R["mass"]) if "mass" in R else base.body_mass[b]
-        m.geom_size[g] = h
+        cyl = r.random() < R.get("cylinder", 0.0)
+        m.geom_type[g] = mujoco.mjtGeom.mjGEOM_CYLINDER if cyl else mujoco.mjtGeom.mjGEOM_BOX
+        m.geom_size[g] = h                                 # cylinder: radius h, half-height h
         m.geom_rbound[g] = h * np.sqrt(3)                  # collision broad-phase bounds follow the size
         m.geom_aabb[g] = [0, 0, 0, h, h, h]
         m.body_mass[b] = mass
-        m.body_inertia[b] = 2 / 3 * mass * h * h           # solid cube
+        if cyl:                                            # solid cylinder, height 2h
+            m.body_inertia[b] = [7 / 12 * mass * h * h] * 2 + [0.5 * mass * h * h]
+        else:
+            m.body_inertia[b] = 2 / 3 * mass * h * h       # solid cube
         if "friction" in R:
             m.geom_friction[g, 0] = r.uniform(*R["friction"])
         if R.get("colour"):

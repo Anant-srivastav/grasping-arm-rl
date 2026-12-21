@@ -1,6 +1,7 @@
 """Checks for M2 domain randomization. Run: uv run python -m unittest -v"""
 import unittest
 
+import mujoco
 import numpy as np
 
 from grasp.camera import RGBDCamera
@@ -109,3 +110,43 @@ class TestRandomization(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestShapesAndUnseenSizes(unittest.TestCase):
+    def test_full_randomization_alone_never_makes_cylinders(self):
+        """Trained policies keep the scenes they were trained on: cylinders are opt-in."""
+        env = GraspBatch(1, seed=2, cfg={"rand": True})
+        for _ in range(20):
+            env._reset(0)
+            self.assertEqual(env.models[0].geom_type[env.kin.obj_geom], mujoco.mjtGeom.mjGEOM_BOX)
+
+    def test_cylinder_mix_rests_upright_and_switches_back(self):
+        env = GraspBatch(1, seed=3, cfg={"rand": True, "rand_extra": {"cylinder": 0.5}})
+        types = set()
+        for _ in range(16):
+            env._reset(0)
+            typ = env.models[0].geom_type[env.kin.obj_geom]
+            types.add(int(typ))
+            for _ in range(10):                          # 0.5 s, gripper open and still
+                env._apply(0, np.array([0, 0, 0, 1.0]))
+            pos, quat = env.obj_pos(0), env.data[0].xquat[env.kin.obj_body]
+            self.assertAlmostEqual(pos[2], env.half[0], delta=0.002)   # resting on its end
+            self.assertGreater(abs(quat[0]), 0.999)                    # not tipped over
+        self.assertEqual(types, {int(mujoco.mjtGeom.mjGEOM_BOX), int(mujoco.mjtGeom.mjGEOM_CYLINDER)})
+
+    def test_rand_extra_overrides_one_range_and_keeps_the_rest(self):
+        env = GraspBatch(1, seed=4, cfg={"rand": True, "rand_extra": {"size": [0.025, 0.03]}})
+        self.assertEqual(env.rand["mass"], RAND_FULL["mass"])
+        for _ in range(10):
+            env._reset(0)
+            self.assertTrue(0.025 <= env.half[0] <= 0.03)
+
+    def test_expert_lifts_cylinders_and_unseen_sizes(self):
+        for extra in ({"cylinder": 1.0}, {"size": [0.0125, 0.015]}, {"size": [0.025, 0.03]}):
+            env = GraspBatch(8, seed=5, cfg={"rand": True, "expert_smooth": True, "rand_extra": extra})
+            wins = eps = 0
+            while eps < 16:
+                _, _, done, _, infos = env.step(np.array([expert_action(env, i) for i in range(env.n)]))
+                for i in np.flatnonzero(done):
+                    eps += 1; wins += infos[i]["success"]
+            self.assertGreaterEqual(wins / eps, 0.9, extra)
