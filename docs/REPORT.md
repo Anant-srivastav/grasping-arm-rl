@@ -148,7 +148,7 @@ Tested only, never trained on: upright cylinders, cubes smaller (2.5-3 cm) and l
 | Shove on the table (0.7-1.2 m/s, step 5-15) | 99.8% | **91.8%** (89.1-93.9%) | **79.4%** (75.6-82.7%) | 84.6% (81.2-87.5%) |
 | Shove while held (1-2 m/s, at 5 cm) | 100% | 98.4% | 90.2% (87.3-92.5%) | 90.8% (87.9-93.0%) |
 
-The teachers barely notice new shapes and sizes; the camera students lose 2-15 points, and the PPO-taught student less than the scripted-taught one. Shoves on the table are the real weakness, and it begins with the PPO teacher (91.8% vs the scripted teacher's 99.8%): in its failures the gripper stays closed about twice as long, consistent with closing where the cube was and never retrying, a recovery it had no reason to learn when the cube never moved on its own. Its student loses more (79.4%). The fix being tested is to fine-tune the PPO teacher with random shoves during training.
+The teachers barely notice new shapes and sizes; the camera students lose 2-15 points, and the PPO-taught student less than the scripted-taught one. Shoves on the table are the real weakness, and it begins with the PPO teacher (91.8% vs the scripted teacher's 99.8%): in its failures the gripper stays closed about twice as long, consistent with closing where the cube was and never retrying, a recovery it had no reason to learn when the cube never moved on its own. Its student loses more (79.4%). Fine-tuning the PPO teacher with random shoves made it worse (77.0% on table shoves and 93.8% on plain scenes at the end of 5M steps), with the adaptive learning rate climbing much as in the BC fine-tuning of 3.2. PPO trained from scratch with shoves is the next test.
 
 ## 4. Lessons
 
