@@ -62,11 +62,26 @@ This also explains the 3.4% timeouts of the M0-M4 teacher: cubes slipping out of
 
 The DAgger script takes the same config: `--cfg '{"rand": true}'`.
 
+### Camera student on randomized scenes: the teacher was unlearnable, not the student overfitting
+
+First DAgger run (`--cfg '{"rand": true}'`, 10 iterations, 48k frames): validation success peaked at 72% (iteration 4), then sat at 43-59% while training loss kept falling. Its best iteration scored **72.8% (68.7-76.5%)** on the 500 test episodes; the teacher scores 100%.
+
+It looked like overfitting, so I measured it. On a fixed dataset (18k frames) with a held-out set of separate episodes, training loss halved while held-out loss stayed near 0.20, three times higher, from the first epoch. Random-shift augmentation (DrQ) helped only a little (best held-out 0.184 vs 0.192). Splitting the held-out error by action showed where it was: **the vertical move carried almost all of it, and 98% of that was during the approach with the gripper open**. Closing and lifting were learned fine.
+
+The teacher's approach rule was the cause: within 8 mm of the cube horizontally it went straight down, otherwise back up to 8 cm above. Once the camera moves, a 64x64 image cannot place the cube to 8 mm (a pixel is about 1 cm there), so near the threshold the student cannot tell up from down, and it dithers until timeout. `expert_smooth` lowers the hand gradually as it lines up (fully down within 5 mm, 8 cm up beyond 2 cm). The teacher still scores 100% (99.2-100%) on randomized test episodes. On the same held-out states, only the labels changed:
+
+| Teacher labels | Held-out loss (epochs 3-30) |
+|---|---|
+| Original (8 mm switch) | 0.184-0.219 |
+| **Smooth approach** | **0.122-0.136** |
+
+Rerun with the smooth teacher: `runs/dagger_m2_smooth_s0` (in progress).
+
 ### PPO teacher on randomized scenes: reward hacking found
 
 The first PPO run on randomized scenes (1.77M steps) learned to avoid succeeding. Success ended the episode with +10 once, but holding the cube lifted pays up to 3.5 every step, so a policy earned more by never completing the 1 s hold. It lifts the cube to 23-27 cm and dips it back under the 10 cm line just before the hold would count: the final checkpoint, on 20 scenes, held at most 14-17 steps (success needs 20), with 6-7 crossings of the line per episode, and every episode timed out ([video](docs/ppo_hover.gif)). Training return rose from 132 to 349 while training success fell from 10% to 1-7%. The run was stopped; its best checkpoint (picked on the validation seed) scored **22.2% (18.8-26.0%)** on the 500 test episodes, with 76.6% timeouts.
 
-Fix: `--continue-success` keeps training episodes going after success, so holding above the line keeps paying, and the +10 is paid once. Evaluation still ends at success, so test numbers stay comparable. Run: `runs/ppo_m2_cs_s0` (in progress).
+Fix: `--continue-success` keeps training episodes going after success, so holding above the line keeps paying, and the +10 is paid once. Evaluation still ends at success, so test numbers stay comparable. Run: `runs/ppo_m2_cs_s0`, 20M steps. Validation success reached 100% at 0.23M steps and stayed there or near it: 74% of the later checks scored at least 99%, the mean was 98.0%, and the worst was 60.5%. The best checkpoint scored **100% (99.2-100%)** on the 500 test episodes, with no drops or timeouts and a mean of 38 steps per episode, against 22.2% before the fix.
 
 ## M4: camera student with DAgger (first full run done)
 
@@ -82,6 +97,32 @@ Fix: `--continue-success` keeps training episodes going after success, so holdin
 Per-iteration success on 100 episodes: 83, 98, 100, 93, 92, 93, 96, 95%. One DAgger round took the student from 83% to 98%; after that it stays in the low-to-high 90s, which is within the noise of 100-episode checks.
 
 **Caveat, found and fixed:** in this run the "best" iteration was picked with episodes that were also part of the 500-episode test set, so 99.2% is slightly optimistic. Training now picks checkpoints on separate validation episodes (`VAL_SEED`), in both DAgger and PPO. The honest number for this run is the last iteration's **96.2%**.
+
+### Student from the M2 PPO teacher
+
+The plan's M4 is DAgger from the M2 teacher. The M2 PPO network now scores 100% on randomized scenes, so `--teacher runs/ppo_m2_cs_s0/best.pt` makes it the labeller in place of the scripted expert (its mean action, clipped to [-1, 1]). Run: `runs/dagger_m2_ppo_s0`, randomized scenes, the same settings as the smooth-scripted-teacher rerun (10 iterations, 200 + 60 episodes per iteration), so the two teachers compare directly.
+
+**Result:** the best iteration (6, picked on validation episodes) scored **99.4% (98.3-99.8%)** on the 500 randomized test episodes, mean 38 steps, 0.6% timeouts. That matches the 100% teacher within the interval.
+
+| Teacher (randomized scenes, seed 0) | Student test success | Validation success per iteration |
+|---|---|---|
+| Scripted, 8 mm switch | 72.8% (68.7-76.5%) | peaked at 72%, then 43-59% |
+| Scripted, smooth approach | 98.2% (96.6-99.1%) | 0, 69, 82, 97, 92, 84, 73, 87, 77, 76% |
+| **PPO network** | **99.4% (98.3-99.8%)** | 3, 58, 93, 96, 97, 98, 99, 99, 99, 99% |
+
+The PPO-taught student also kept improving: every DAgger round helped or held, where the smooth-scripted student peaked at iteration 3 and fell back. A likely reason: the PPO network's actions are a smooth function of the state everywhere, including the off-course states the student drives into, while the scripted teacher's rules still change abruptly at a few thresholds. One seed per teacher, so this is a finding to repeat, not a settled ranking.
+
+On 100 randomized episodes each, both teachers succeed every time. The PPO network changes its up/down action less from step to step than the smooth scripted teacher (5% vs 11% of steps jump by more than 0.5), but it changes its sideways action a little more.
+
+`scripts/eval_student.py` tests a saved student on the 500-episode test set, with optional camera noise (`--noise`). The first M2 student scored 70% on a 50-episode check with it, in line with its 72.8% on 500. Tested with the noisy camera it never saw in training (1 cm depth jitter, 5% dead depth pixels, RGB grain), that student fell from **72.8% to 57.8% (53.4-62.1%)** on the 500 test episodes; every failure was a timeout, none dropped the cube. The student from the smooth scripted teacher (98.2% clean, on branch `m2-randomization`) fell to **74.0% (70.0-77.7%)** with the same noise, again all timeouts. Camera noise it never trained on costs both students 15-24 points; training with noise is the next thing to try. The PPO-teacher student held up much better: **94.0% (91.6-95.8%)** with the same unseen noise, and its last iteration also scored 99.4% clean, so its result does not depend on picking a checkpoint.
+
+| Student (randomized scenes) | Clean camera | Noisy camera, never trained on | Last iteration, clean |
+|---|---|---|---|
+| Scripted teacher, 8 mm switch | 72.8% | 57.8% (53.4-62.1%) | not tested |
+| Scripted teacher, smooth approach | 98.2% | 74.0% (70.0-77.7%) | 82.8% (79.2-85.9%) |
+| **PPO teacher** | **99.4%** | **94.0% (91.6-95.8%)** | **99.4% (98.3-99.8%)** |
+
+All failures in every row are timeouts: noise makes a student unsure on the approach, it never drops the cube. A noise-trained run of the smooth-scripted student (`runs/dagger_m2_smooth_noisy_s0`) is in progress.
 
 ### Noisy-camera comparison (built, not yet run)
 
@@ -178,3 +219,4 @@ Repeat with `--seed 1` and `--seed 2`: the plan reports every method over 3 seed
 13. **Check what the hardware can do before randomizing it.** Mass up to 200 g looked like a fair range, but the simulated gripper squeezed with 1 N per finger and dropped anything over about 120 g: the teacher fell to 28%, and a student would have learned from failures. Measuring squeeze force against stiffness picked a gripper that holds 750 g.
 14. **If return rises while success falls, read the reward.** A one-off success bonus that also ends the episode is worth less than a few seconds of a per-step shaping reward, so PPO learned to drop the cube back under the line just before the hold timer reached success. Training-only episodes that continue past success removed the incentive.
 15. **Fine-tune at the rate you mean.** A cloned policy kept 98% while only the critic trained, then lost 25 points in 10 iterations, because the actor's first updates ran at the critic's learning rate. Starting the actor at 1e-6 kept it at 96-99%.
+16. **A teacher must be imitable, not just correct.** The scripted teacher was 100% successful but switched direction at an 8 mm threshold the camera student could not perceive. The student's error looked like overfitting; splitting it by action and phase found the real cause.

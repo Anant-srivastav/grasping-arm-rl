@@ -28,6 +28,13 @@ def expert_action(env, i):
         goal, grip = tgt.copy(), -1.0
     elif np.linalg.norm(tcp - (obj + [0, 0, 0.005])) < 0.01:   # at the grasp point: close
         goal, grip = tgt.copy(), -1.0
+    elif env.cfg.get("expert_smooth"):
+        # M2 camera student: go down while centring, the height above the cube shrinking as the
+        # hand lines up (fully down within 5 mm, 8 cm up beyond 2 cm). The default rule below
+        # switches between "straight down" and "back up" at 8 mm, finer than a 64x64 image can
+        # place the cube once the camera moves, so a student cannot learn which way to go.
+        above = 0.08 * np.clip((np.linalg.norm(rel[:2]) - 0.005) / 0.015, 0, 1)
+        goal, grip = obj + [0, 0, 0.005 + above], 1.0
     elif np.linalg.norm(rel[:2]) < 0.008 and tcp[2] < obj[2] + 0.095:   # above it: go down
         goal, grip = obj + [0, 0, 0.005], 1.0
     else:                                                  # anything else (incl. a missed grasp): open, go above
