@@ -6,6 +6,10 @@ A simulated Franka Panda arm learns to pick up objects in MuJoCo on a laptop CPU
 
 Plan and milestones: [PLAN.md](PLAN.md). Draft write-up: [docs/REPORT.md](docs/REPORT.md); model card draft: [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
 
+**Results so far:** on randomized scenes, a camera-only student taught by a PPO teacher picks up the cube in **99.4%** of 500 test episodes (teacher: 100%), and **94.0%** with a noisy camera it never trained on. The same student taught by a hand-written controller scored 72.8% at first; [report, section 3.5](docs/REPORT.md#35-camera-student-on-randomized-scenes-the-teacher-decides).
+
+![Three teachers](docs/fig/teachers.png)
+
 | Scripted expert, randomized scenes | Camera student (DAgger) | PPO reward hack: never finishes the hold |
 |---|---|---|
 | ![](docs/expert_rand.gif) | ![](docs/student_clean.gif) | ![](docs/ppo_hover.gif) |
@@ -83,7 +87,7 @@ The first PPO run on randomized scenes (1.77M steps) learned to avoid succeeding
 
 Fix: `--continue-success` keeps training episodes going after success, so holding above the line keeps paying, and the +10 is paid once. Evaluation still ends at success, so test numbers stay comparable. Run: `runs/ppo_m2_cs_s0`, 20M steps. Validation success reached 100% at 0.23M steps and stayed there or near it: 74% of the later checks scored at least 99%, the mean was 98.0%, and the worst was 60.5%. The best checkpoint scored **100% (99.2-100%)** on the 500 test episodes, with no drops or timeouts and a mean of 38 steps per episode, against 22.2% before the fix.
 
-## M4: camera student with DAgger (first full run done)
+## M4: camera student with DAgger (done on fixed and randomized scenes; seed 1 and noise training running)
 
 **Result (seed 0, clean camera, 8 iterations, 25k labelled frames):** the camera student matches its privileged teacher.
 

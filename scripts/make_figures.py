@@ -1,7 +1,7 @@
 """Figures for the write-up. Each figure is independent and is skipped (with a message) when its
 data is missing, so this can be re-run as more runs finish.
 
-    uv run --with matplotlib python scripts/make_figures.py --main runs --m2 ../m2/runs --m3 ../m3/runs
+    uv run --with matplotlib python scripts/make_figures.py --main runs --m2 ../m2/runs --m3 ../m3/runs --m4 ../m4/runs
 """
 import argparse
 import glob
@@ -259,16 +259,52 @@ def fig_noise_cmp(a):
     save(fig, a.out, "noise_cmp.png")
 
 
+TEACHERS = [("dagger_m2_s0", "scripted, 8 mm switch"), ("dagger_m2_smooth_s0", "scripted, smooth approach"),
+            ("dagger_m2_ppo_s0", "PPO network")]
+
+
+def fig_teachers(a):
+    """Randomized scenes: the same DAgger student trained from three teachers (seed 0; seed 1 as dots)."""
+    runs = [(read_log(os.path.join(a.m4, d, "log.jsonl")), d, lab) for d, lab in TEACHERS]
+    runs = [(r, d, lab) for r, d, lab in runs if any("eval_success" in x for x in r)]
+    if not runs:
+        return print("skip teachers.png: no dagger_m2_*/log.jsonl under --m4")
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4))
+    for k, (recs, d, lab) in enumerate(runs):
+        recs = [r for r in recs if "eval_success" in r]
+        ax1.plot([r["iter"] for r in recs], [100 * r["eval_success"] for r in recs], "o-", color=f"C{k}", label=lab)
+    ax1.set_xlabel("DAgger iteration"); ax1.set_ylabel("validation success (%)"); ax1.set_ylim(-3, 103)
+    ax1.set_title("Validation success per iteration (100 episodes)"); ax1.legend(loc="lower right")
+    w = 0.38
+    for k, (_, d, lab) in enumerate(runs):
+        for j, (fname, cond) in enumerate((("test.json", "clean"), ("test_noisy.json", "noisy"))):
+            r = read_json(os.path.join(a.m4, d, fname))
+            if not r:
+                continue
+            x = k + (j - 0.5) * w
+            ax2.bar(x, 100 * r["success"], w, color=f"C{k}", alpha=1.0 if cond == "clean" else 0.45,
+                    yerr=yerr([r["success"]], [r["ci95"]]), capsize=3)
+            ax2.text(x, 2, cond, ha="center", va="bottom", fontsize=8, rotation=90, color="white")
+            r1 = read_json(os.path.join(a.m4, d.replace("_s0", "_s1"), fname))
+            if r1:
+                ax2.plot([x], [100 * r1["success"]], "k.", ms=8)
+    ax2.set_xticks(range(len(runs)), [lab for _, _, lab in runs], fontsize=8)
+    ax2.set_ylabel("test success (%), 500 episodes"); ax2.set_ylim(0, 105)
+    ax2.set_title("Test: clean vs noisy camera (dots = seed 1)")
+    save(fig, a.out, "teachers.png")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--main", default="runs")
     ap.add_argument("--m2", default="runs")
     ap.add_argument("--m3", default="runs")
+    ap.add_argument("--m4", default="runs", help="runs of the M4 teacher comparison")
     ap.add_argument("--out", default="docs/fig")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     for f in (fig_bc_demos, fig_dagger_iters, fig_reward_hacking, fig_finetune_lr, fig_stiffness,
-              fig_m3_curves, fig_noise_cmp):
+              fig_m3_curves, fig_noise_cmp, fig_teachers):
         f(a)
 
 

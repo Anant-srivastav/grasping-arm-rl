@@ -4,6 +4,14 @@
 
 > **Built with an AI coding agent (Claude).** I chose the project, set the questions and direct the work; the agent wrote most of the code and ran the experiments. Every number below comes from a script and seed in this repository.
 
+## Summary
+
+- **Behavior cloning** from about 200 scripted demos can match the scripted controller (~98%), but the same data gives 54-100% depending on the training seed (3.1).
+- **A camera student matches its teacher.** On fixed scenes, DAgger from a scripted teacher reaches 96.2% against the teacher's 96.6% (3.3). On randomized scenes, a student taught by the PPO network reaches **99.4%** against the teacher's 100%, and keeps **94.0%** with a noisy camera it never trained on (3.5).
+- **Which teacher matters more than how much data.** The same student, on the same randomized scenes, scored 72.8%, 98.2% or 99.4% depending only on the teacher (3.5).
+- **PPO hacked its reward** on randomized scenes (22.2% test success while return rose); a training-only change fixed it, and the fixed PPO teacher scores **100%** (3.4).
+- Demos vs RL at equal environment steps (3.2) and BC vs DAgger under camera noise over 3 seeds (3.3) are still running.
+
 ## 1. Question
 
 For grasping on a laptop CPU, how do demonstrations (imitation learning) and reinforcement learning compare, and what does it take to go from a policy that sees the object's exact position to one that sees only a camera image?
@@ -20,7 +28,7 @@ For grasping on a laptop CPU, how do demonstrations (imitation learning) and rei
 | Evaluation | 500 fixed test episodes (seed 12345), success with a 95% Wilson interval. Checkpoints are picked on separate validation episodes (seed 54321) |
 | Compute | One laptop CPU (14 cores, shared with other jobs), PyTorch on CPU |
 
-The scripted controller that records the demos succeeds in 97.8% of test episodes (96.1-98.8%). The camera student's teacher is a stateless version of it, so it can label any state the student reaches: 96.6% (94.6-97.9%).
+The scripted controller that records the demos succeeds in 97.8% of test episodes (96.1-98.8%). The camera student's teacher is a stateless version of it, so it can label any state the student reaches: 96.6% (94.6-97.9%). On randomized scenes (3.5) the teacher can instead be the trained PPO network, which labels any state from the same privileged observation.
 
 ## 3. Results
 
@@ -83,35 +91,57 @@ With the stronger gripper the expert succeeds in **100% (99.2-100%)** of fully r
 
 ![Return rises while success falls](fig/reward_hacking.png)
 
-**With the fix (run in progress):** validation success reaches 100% by 0.23M env steps and stays at 90-100% (one dip to 61%) over the first 1.3M steps. The test-set number comes when the run ends.
+**With the fix:** validation success reached 100% at 0.23M env steps and stayed there or close over 20M steps (74% of later checks at 99% or more, mean 98.0%, worst 60.5%). The best checkpoint scores **100% (99.2-100%)** on the randomized test episodes, mean 38 steps, no drops or timeouts.
 
-**Camera student on randomized scenes (run in progress):** much harder. Validation success climbs from 0% to a peak of 72% at iteration 4, then sits at 43-56% (100-episode checks, about ±10 points). The randomized teacher scores 100%, so the gap is the student's: varied sizes, colours, lighting and camera pose from a 64x64 image with a few thousand frames per iteration.
+### 3.5 Camera student on randomized scenes: the teacher decides
+
+The same DAgger student (10 iterations, 200 teacher episodes then 60 per iteration, 30-35k frames, seed 0) was trained on randomized scenes from three teachers. Each teacher succeeds in 100% of randomized test episodes; only their labels differ.
+
+| Teacher | Clean camera | Noisy camera, never trained on | Last iteration, clean |
+|---|---|---|---|
+| Scripted, 8 mm switch | 72.8% (68.7-76.5%) | 57.8% (53.4-62.1%) | not tested |
+| Scripted, smooth approach | 98.2% (96.6-99.1%) | 74.0% (70.0-77.7%) | 82.8% (79.2-85.9%) |
+| **PPO network (3.4)** | **99.4% (98.3-99.8%)** | **94.0% (91.6-95.8%)** | **99.4% (98.3-99.8%)** |
+
+500 test episodes each; clean and noisy columns use the checkpoint picked on validation episodes. Every failure in the table is a timeout: no student ever dropped the cube.
+
+![Three teachers: validation per iteration, test clean vs noisy](fig/teachers.png)
+
+**The first student looked like it was overfitting, but it wasn't.** Its validation success peaked at 72% and then fell while training loss kept dropping. On a fixed dataset with held-out episodes, held-out loss stayed about three times the training loss from the first epoch, and random-shift augmentation barely helped. Splitting the error by action found it: nearly all of it was the vertical move, and 98% of that was during the approach with the gripper open. The scripted teacher went straight down when within 8 mm of the cube horizontally and back up otherwise. A 64x64 image from a moving camera cannot place the cube to 8 mm (a pixel is about 1 cm), so near the threshold the label is unpredictable from what the student sees. A teacher that lowers the hand gradually as it lines up (`expert_smooth`) cut held-out loss from 0.18-0.22 to 0.12-0.14 on the very same states, and the student from 72.8% to 98.2%.
+
+**The PPO teacher was better still, and stable.** The smooth-scripted student peaked at iteration 3 (97% on validation) and then fell back to 73-87%; its last iteration scored only 82.8% on test. The PPO-taught student improved or held every iteration (3, 58, 93, 96, 97, 98, 99, 99, 99, 99%), so its last iteration is as good as its best. It also lost only 5 points to camera noise, against 24 for the smooth-scripted student. A likely reason, not yet tested: a network's actions change smoothly with the state everywhere, including the off-course states the student drives into, while the scripted rules still switch at a few thresholds. Seed 1 of both students is training to check the ranking holds.
 
 ## 4. Lessons
 
-The README lists 15, each from a real bug or result. The ones that matter beyond this project:
+The README lists 16, each from a real bug or result. The ones that matter beyond this project:
 
 1. **Offline error does not predict closed-loop success** (3.1). Report closed-loop success over several seeds.
 2. **Never choose a checkpoint with test episodes.** An early DAgger run picked its "best" iteration on part of the test set (99.2%); the last iteration, chosen blind, scored 96.2%.
 3. **Check what the hardware can do before randomizing it** (3.4).
 4. **If return rises while success falls, read the reward** (3.4).
-5. **A tiny run proves the loop, not the method.** DAgger with 24 episodes per iteration gave 0%; with 160 teacher episodes the student reached 98%.
+5. **A teacher must be imitable, not just correct** (3.5). A 100%-successful teacher whose decisions hinge on details the student cannot see caps the student; the error looked like overfitting until it was split by action and phase.
+6. **A tiny run proves the loop, not the method.** DAgger with 24 episodes per iteration gave 0%; with 160 teacher episodes the student reached 98%.
 
 ## 5. Limits (read before quoting any number)
 
 - **Simulation only.** No real robot. The gripper was made 20x stiffer than Menagerie's model to hold realistic weights; that matches the real hand's force range, but contact physics in MuJoCo are still an approximation.
-- **One object shape.** Cubes only; cylinders, yaw and unseen sizes are planned but not done.
-- **The teacher is scripted, not learned**, for the camera student so far. A PPO teacher on randomized scenes is still training.
-- **Single seed** for the main DAgger result (96.2%). The noisy-camera comparison adds 3 seeds.
+- **One object shape.** Cubes of 3-5 cm only; cylinders, yaw and unseen sizes are planned but not done.
+- **Single seeds** for the camera-student results (3.3, 3.5). Seed 1 of the two best teachers is training; the noisy-camera comparison on fixed scenes adds 3 seeds.
+- **Noise robustness is tested, not trained.** The noisy-camera numbers in 3.5 are for students that never saw noise; a noise-trained student is training.
 - **Easy camera setting.** One cube, fixed camera, no clutter: plain BC from images already works here. DAgger's advantage has to be shown where BC breaks (noise, randomization, fewer demos).
 - **CPU budget.** Runs are short by RL standards (10-20M steps), so PPO-from-scratch results show what is reachable on a laptop, not the method's limit.
 
 ## 6. Reproduce
 
 ```bash
-uv run python -m unittest discover -s tests                 # 22 tests
+uv run python -m unittest discover -s tests                 # 26 tests
 uv run python -m scripts.eval_policy scripted               # scripted baseline
 uv run python -m scripts.compare_m3                         # demos vs RL (many hours)
 uv run python -m scripts.compare_noise                      # BC vs DAgger, noisy camera
-uv run --with matplotlib python -m scripts.make_figures     # figures from the run logs
+uv run python -m scripts.train_ppo --run runs/ppo_m2_cs_s0 --cfg '{"rand": true}' --continue-success
+uv run python -m scripts.train_dagger --run runs/dagger_m2_ppo_s0 --iters 10 --eps-first 200 \
+    --eps-per-iter 60 --teacher runs/ppo_m2_cs_s0/best.pt --cfg '{"rand": true}'
+uv run python -m scripts.eval_student runs/dagger_m2_ppo_s0/best.pt --cfg '{"rand": true}' \
+    --noise '{"depth": 0.01, "dropout": 0.05, "rgb": 8.0}'   # student under camera noise
+uv run --with matplotlib python -m scripts.make_figures --m4 runs   # figures from the run logs
 ```
