@@ -150,18 +150,19 @@ Tested only, never trained on: upright cylinders, cubes smaller (2.5-3 cm) and l
 | Shove on the table (0.7-1.2 m/s, step 5-15) | 99.8% | **91.8%** (89.1-93.9%) | **79.4%** (75.6-82.7%) | 84.6% (81.2-87.5%) |
 | Shove while held (1-2 m/s, at 5 cm) | 100% | 98.4% | 90.2% (87.3-92.5%) | 90.8% (87.9-93.0%) |
 
-The teachers barely notice new shapes and sizes; the camera students lose 2-15 points, and the PPO-taught student less than the scripted-taught one. Shoves on the table are the real weakness, and it begins with the PPO teacher (91.8% vs the scripted teacher's 99.8%): in its failures the gripper stays closed about twice as long, consistent with closing where the cube was and never retrying, a recovery it had no reason to learn when the cube never moved on its own. Its student loses more (79.4%). Fine-tuning the PPO teacher with random shoves made it worse (77.0% on table shoves and 93.8% on plain scenes at the end of 5M steps), with the adaptive learning rate climbing much as in the BC fine-tuning of 3.2. PPO trained from scratch with shoves is the next test.
+The teachers barely notice new shapes and sizes; the camera students lose 2-15 points, and the PPO-taught student less than the scripted-taught one. Shoves on the table are the real weakness, and it begins with the PPO teacher (91.8% vs the scripted teacher's 99.8%): in its failures the gripper stays closed about twice as long, consistent with closing where the cube was and never retrying, a recovery it had no reason to learn when the cube never moved on its own. Its student loses more (79.4%). Fine-tuning the PPO teacher with random shoves made it worse (77.0% on table shoves and 93.8% on plain scenes at the end of 5M steps), with the adaptive learning rate climbing much as in the BC fine-tuning of 3.2. PPO trained from scratch with shoves in half its training episodes does fix it: its final checkpoint scores 98.0% on table shoves and 98.8% held, with 100% on plain scenes and 99-100% on the new shapes and sizes. Its validation-selected checkpoint did not (93.0%): validation, with mostly mild shoves, saturated at 100% by 0.92M steps and kept that early checkpoint. The 98.0% is the last checkpoint, tested after the selected one failed, so it is a single-run result; a validation set built from the hard case is the proper fix.
 
 ## 4. Lessons
 
-The README lists 16, each from a real bug or result. The ones that matter beyond this project:
+The README lists 17, each from a real bug or result. The ones that matter beyond this project:
 
 1. **Offline error does not predict closed-loop success** (3.1). Report closed-loop success over several seeds.
 2. **Never choose a checkpoint with test episodes.** An early DAgger run picked its "best" iteration on part of the test set (99.2%); the last iteration, chosen blind, scored 96.2%.
 3. **Check what the hardware can do before randomizing it** (3.4).
 4. **If return rises while success falls, read the reward** (3.4).
 5. **A teacher must be imitable, not just correct** (3.5). A 100%-successful teacher whose decisions hinge on details the student cannot see caps the student; the error looked like overfitting until it was split by action and phase.
-6. **A tiny run proves the loop, not the method.** DAgger with 24 episodes per iteration gave 0%; with 160 teacher episodes the student reached 98%.
+6. **A validation set that saturates cannot choose a checkpoint** (3.6). At 100%, the first checkpoint to get there wins, however much later training improves on the hard cases; validate on the condition you care about.
+7. **A tiny run proves the loop, not the method.** DAgger with 24 episodes per iteration gave 0%; with 160 teacher episodes the student reached 98%.
 
 ## 5. Limits (read before quoting any number)
 
