@@ -31,6 +31,12 @@ class RGBDCamera:
         self.noise, self.dropout = noise, dropout          # metres of Gaussian noise; fraction of dead pixels
         self.rgb_noise = rgb_noise                         # Gaussian pixel noise, in 0-255 units
         self.rng = np.random.default_rng(seed)
+        # A renderer's first colour frame differs from every later one (up to 64 levels in about 40%
+        # of pixels; depth is unaffected), so draw one throwaway frame now.
+        d = mujoco.MjData(model)
+        mujoco.mj_forward(model, d)
+        self.rgb.update_scene(d, camera="student")
+        self.rgb.render()
 
     def __call__(self, data, model=None):
         """model: this copy's own model when objects are randomized (M2). Camera pose and lights come

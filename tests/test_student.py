@@ -100,3 +100,23 @@ class TestTeachers(unittest.TestCase):
         pol.cam.close()
         np.testing.assert_array_equal(A, np.concatenate(seen))   # every label is the teacher's action
 
+
+    def test_noise_mix_gives_noisy_images_to_the_first_copies_only(self):
+        from scripts.train_dagger import StudentPolicy
+        env = GraspBatch(4, seed=0)
+        clean = StudentPolicy(Student(), env.m)
+        mixed = StudentPolicy(Student(), env.m, dict(depth=0.01, dropout=0.05, rgb=8.0, mix=0.5))
+        a, b = clean.images(env), mixed.images(env)
+        clean.close(); mixed.close()
+        for i in (0, 1):
+            self.assertFalse(np.array_equal(a[i], b[i]))     # noisy
+        for i in (2, 3):
+            np.testing.assert_array_equal(a[i], b[i])        # clean
+
+    def test_first_frame_matches_later_frames(self):
+        env = GraspBatch(1, seed=0)
+        cam = RGBDCamera(env.m)
+        a, b = cam(env.data[0]), cam(env.data[0])
+        cam.close()
+        np.testing.assert_array_equal(a, b)
+

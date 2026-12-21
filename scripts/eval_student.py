@@ -32,7 +32,7 @@ def main():
     net.eval()
     pol = StudentPolicy(net, GraspBatch(1).m, noise, seed=123)
     res = evaluate(pol, n_env=50, per_env=max(1, a.episodes // 50), seed=a.seed, cfg=cfg, pass_env=True)
-    pol.cam.close()
+    pol.close()
     res.update(policy=a.ckpt, cfg=cfg, noise=noise)
     print(f"{a.ckpt} noise={noise}: success {res['success']:.1%} (95% CI {res['ci95'][0]:.1%}-"
           f"{res['ci95'][1]:.1%}) over {res['episodes']} episodes; lost {res['lost']:.1%}, "
