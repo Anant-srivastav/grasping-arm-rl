@@ -100,7 +100,7 @@ The plan's M4 is DAgger from the M2 teacher. The M2 PPO network now scores 100% 
 
 On 100 randomized episodes each, both teachers succeed every time. The PPO network changes its up/down action less from step to step than the smooth scripted teacher (5% vs 11% of steps jump by more than 0.5), but it changes its sideways action a little more.
 
-`scripts/eval_student.py` tests a saved student on the 500-episode test set, with optional camera noise (`--noise`). The first M2 student scored 70% on a 50-episode check with it, in line with its 72.8% on 500. Tested with the noisy camera it never saw in training (1 cm depth jitter, 5% dead depth pixels, RGB grain), that student fell from **72.8% to 57.8% (53.4-62.1%)** on the 500 test episodes; every failure was a timeout, none dropped the cube. The new students get the same test when they finish.
+`scripts/eval_student.py` tests a saved student on the 500-episode test set, with optional camera noise (`--noise`). The first M2 student scored 70% on a 50-episode check with it, in line with its 72.8% on 500. Tested with the noisy camera it never saw in training (1 cm depth jitter, 5% dead depth pixels, RGB grain), that student fell from **72.8% to 57.8% (53.4-62.1%)** on the 500 test episodes; every failure was a timeout, none dropped the cube. The student from the smooth scripted teacher (98.2% clean, on branch `m2-randomization`) fell to **74.0% (70.0-77.7%)** with the same noise, again all timeouts. Camera noise it never trained on costs both students 15-24 points; training with noise is the next thing to try. The PPO-teacher student gets the same tests when it finishes.
 
 ### Noisy-camera comparison (built, not yet run)
 
