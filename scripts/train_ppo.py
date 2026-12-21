@@ -149,7 +149,7 @@ def main():
                 rec.update(episodes=len(f), ep_return=f[:, 0].mean(), ep_len=f[:, 1].mean(),
                            train_success=f[:, 2].mean(), lost=f[:, 3].mean())
             if it % a.eval_every == 0:
-                ev = evaluate(net, n_env=50, per_env=max(1, a.eval_episodes // 50), seed=VAL_SEED)
+                ev = evaluate(net, n_env=50, per_env=max(1, a.eval_episodes // 50), seed=VAL_SEED, cfg=cfg)
                 rec.update({f"eval_{k}": v for k, v in ev.items()})
                 if ev["success"] > best:
                     best = ev["success"]
