@@ -17,11 +17,14 @@ def expert_action(env, i):
     rel = obj - tcp
     near = np.linalg.norm(rel[:2]) < 0.02 and -0.045 < rel[2] < 0.02
     closed_cmd = env.grip[i] < 0
-    on_cube = 2 * env.half - 0.01 < width < 2 * env.half + 0.01
+    h = env.half[i]
+    on_cube = 2 * h - 0.01 < width < 2 * h + 0.01
+    lift_speed = None
     if closed_cmd and near and on_cube:                    # holding: go straight up
         goal, grip = tgt.copy(), -1.0
         goal[2] = env.z0[i] + LIFT_HEIGHT + 0.05
-    elif closed_cmd and near and width >= 2 * env.half + 0.01:   # still closing: hold still
+        lift_speed = env.cfg.get("expert_lift", 1.0)       # M2: < 1 lifts slower, so heavy or small cubes don't slip
+    elif closed_cmd and near and width >= 2 * h + 0.01:   # still closing: hold still
         goal, grip = tgt.copy(), -1.0
     elif np.linalg.norm(tcp - (obj + [0, 0, 0.005])) < 0.01:   # at the grasp point: close
         goal, grip = tgt.copy(), -1.0
@@ -29,4 +32,7 @@ def expert_action(env, i):
         goal, grip = obj + [0, 0, 0.005], 1.0
     else:                                                  # anything else (incl. a missed grasp): open, go above
         goal, grip = obj + [0, 0, 0.08], 1.0
-    return np.append(np.clip((goal - tgt) / MAX_MOVE, -1, 1), grip)
+    a = np.append(np.clip((goal - tgt) / MAX_MOVE, -1, 1), grip)
+    if lift_speed is not None:
+        a[2] = min(a[2], lift_speed)
+    return a

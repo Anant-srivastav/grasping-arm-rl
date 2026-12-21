@@ -32,7 +32,11 @@ class RGBDCamera:
         self.rgb_noise = rgb_noise                         # Gaussian pixel noise, in 0-255 units
         self.rng = np.random.default_rng(seed)
 
-    def __call__(self, data):
+    def __call__(self, data, model=None):
+        """model: this copy's own model when objects are randomized (M2). Camera pose and lights come
+        from data, but colours and sizes are read from the renderer's model, so point it at the right one."""
+        if model is not None:
+            self.rgb._model = self.depth._model = model
         self.rgb.update_scene(data, camera="student")
         rgb = self.rgb.render()
         if self.rgb_noise:

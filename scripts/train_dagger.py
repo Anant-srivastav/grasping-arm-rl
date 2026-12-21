@@ -34,7 +34,7 @@ class StudentPolicy:
                               rgb_noise=n.get("rgb", 0.0), seed=seed)
 
     def images(self, env):
-        return np.stack([self.cam(d) for d in env.data])
+        return np.stack([self.cam(d, env.models[i]) for i, d in enumerate(env.data)])
 
     @torch.no_grad()
     def __call__(self, obs, env, img=None):
@@ -101,11 +101,13 @@ def main():
     ap.add_argument("--method", default="", help="label for results; default: 'bc' if beta never decays, else 'dagger'")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--cfg", default="", help='environment config as JSON, e.g. \'{"rand": true, "expert_lift": 0.25}\' (M2)')
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed)
     train_noise = dict(depth=a.depth_noise, dropout=a.dropout, rgb=a.rgb_noise)
     eval_noise = json.loads(a.eval_noise) if a.eval_noise else train_noise
+    cfg = json.loads(a.cfg) if a.cfg else None
     method = a.method or ("bc" if a.beta0 == 1.0 and a.beta_decay == 1.0 else "dagger")
     rng = np.random.default_rng(a.seed)
     os.makedirs(a.run, exist_ok=True)
@@ -119,7 +121,7 @@ def main():
     for k in range(a.iters):
         t0 = time.time()
         beta = a.beta0 * a.beta_decay ** k
-        env = GraspBatch(a.n_env, seed=10_000 * (a.seed + 1) + k)      # never the test seed
+        env = GraspBatch(a.n_env, seed=10_000 * (a.seed + 1) + k, cfg=cfg)   # never the test seed
         pol = StudentPolicy(net, env.m, train_noise, seed=k)
         I, P, A, roll_succ = rollout(env, pol, beta, a.eps_first if k == 0 else a.eps_per_iter, rng)
         pol.cam.close()
@@ -129,7 +131,8 @@ def main():
         net.eval()
         epol = StudentPolicy(net, GraspBatch(1).m, eval_noise, seed=99)
         # validation episodes, not the test set: the best iteration is chosen with these
-        ev = evaluate(epol, n_env=50, per_env=max(1, a.eval_episodes // 50), seed=VAL_SEED, pass_env=True)
+        ev = evaluate(epol, n_env=50, per_env=max(1, a.eval_episodes // 50), seed=VAL_SEED, cfg=cfg,
+                      pass_env=True)
         epol.cam.close()
         net.train()
         rec = dict(iter=k, beta=beta, rollout_success=roll_succ, samples=len(data[0]),
@@ -145,8 +148,8 @@ def main():
     if a.final_episodes:
         net.load_state_dict(torch.load(os.path.join(a.run, "best.pt"))["net"]); net.eval()
         epol = StudentPolicy(net, GraspBatch(1).m, eval_noise, seed=123)
-        ev = evaluate(epol, n_env=50, per_env=a.final_episodes // 50, pass_env=True)
-        ev.update(method=method, seed=a.seed, train_noise=train_noise, eval_noise=eval_noise,
+        ev = evaluate(epol, n_env=50, per_env=a.final_episodes // 50, cfg=cfg, pass_env=True)
+        ev.update(method=method, seed=a.seed, cfg=cfg, train_noise=train_noise, eval_noise=eval_noise,
                   samples=len(data[0]), iters=a.iters)
         with open(os.path.join(a.run, "test.json"), "w") as f:
             json.dump(ev, f, indent=1)

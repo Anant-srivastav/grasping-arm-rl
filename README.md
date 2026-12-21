@@ -18,6 +18,38 @@ Plan and milestones: [PLAN.md](PLAN.md).
 
 Success means the cube is 10 cm above its start, between the fingertips with the gripper closed on it, for 1 s.
 
+## M2: domain randomization (code done, on branch `m2-randomization`)
+
+Each episode draws a new cube size, mass, friction and colour, new lighting, and a slightly moved camera (`RAND_FULL` in `grasp/env.py`). Turn it on with `cfg={"rand": True}`, or name a subset: `{"rand": {"colour": True}}`. Off by default: a check confirmed the code reproduces the earlier version exactly (300 steps x 4 copies, every observation and reward identical).
+
+![16 randomized episodes from the student's camera](docs/m2_randomized_views.png)
+
+**The gripper sets the limits.** First try with wide ranges, privileged expert, 500 test episodes:
+
+| Randomized | Expert success |
+|---|---|
+| nothing | 96.6% |
+| colour / light / camera (each alone) | 95.6-96.8% (no physical change, as expected) |
+| friction 0.5-1.2 | 96.0% |
+| size, 3-5 cm cubes | 78.4% |
+| mass, 20-200 g | **28.4%** |
+
+Heavy cubes were grasped but slid out when lifted (100% success under 50 g, 0% over 120 g); small cubes were lifted but slipped (20% for cubes under 3.5 cm). The reason is the gripper model: Menagerie's Panda hand is a soft position controller (100 N/m on the finger tendon), so it squeezes a 4 cm cube with about 2 N, and smaller cubes with less. (The real Franka Hand grips with up to 70 N.) Lifting at a quarter of the speed fixed it up to about 100 g (88%); nothing held 150 g.
+
+So the ranges are now 3.5-5 cm cubes and 20-80 g, and the expert has an opt-in slow lift (`cfg["expert_lift"] = 0.25`, off by default so earlier results stand):
+
+| Expert, 500 test episodes | Success (95% CI) |
+|---|---|
+| Full randomization, full-speed lift | 84.4% (81.0-87.3%) |
+| **Full randomization, 1/4-speed lift** | **100% (99.2-100%)** |
+| No randomization, 1/4-speed lift | 100% (99.2-100%) |
+
+The last row also explains the 3.4% timeouts of the M0-M4 teacher: cubes slipping during a fast lift.
+
+**Decision left open:** keep Menagerie's gripper and these narrow ranges, or raise the gripper's force towards the real hand's and test heavier objects. The second changes the robot model, so it should be a deliberate choice.
+
+The DAgger script takes the same config: `--cfg '{"rand": true, "expert_lift": 0.25}'`.
+
 ## M4: camera student with DAgger (first full run done)
 
 **Result (seed 0, clean camera, 8 iterations, 25k labelled frames):** the camera student matches its privileged teacher.
@@ -111,3 +143,4 @@ Repeat with `--seed 1` and `--seed 2`: the plan reports every method over 3 seed
 10. **Exploration noise can erase what was cloned.** Std 0.3 dropped training success to 7-21% and PPO then learned from failures; std 0.1 plus a fading BC loss on the demos (DAPG) keeps it near 80%.
 11. **A tiny DAgger test proves the loop, not the method.** 24 episodes per iteration gave 0%; 160 teacher episodes gave 98%. Check data volume before suspecting the algorithm.
 12. **Never choose a model with test episodes.** The per-iteration check used the first 100 of the 500 test episodes, so the "best" DAgger iteration scored 99.2%, while the last iteration, chosen blind, scored 96.2%. Checkpoints are now picked on a separate validation seed.
+13. **Check what the hardware can do before randomizing it.** Mass up to 200 g looked like a fair range; the simulated gripper drops anything over about 120 g, so the teacher fell to 28% and a student trained on that data would learn from failures.

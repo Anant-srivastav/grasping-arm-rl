@@ -27,7 +27,7 @@ The result should fit one line, for example: "Behavior cloning from 200 scripted
 |---|---|---|---|
 | M0 | Environment + scripted grasp | A hand-written controller lifts a cube in >90% of 200 episodes; tests pass | Minutes |
 | M1 | PPO lifts one cube from state | >80% success; learning curve saved | ~1-3 h CPU |
-| M2 | Randomization | Random cube/cylinder sizes, mass, friction, start pose, yaw; evaluation under shoves and unseen sizes | ~3-6 h CPU |
+| M2 | Randomization | Random cube size, mass, friction, colour, lighting and camera pose per episode (code done; ranges limited by the gripper model, see README). Still to do: cylinders, yaw, shoves, unseen sizes, and the teacher/student runs | ~3-6 h CPU |
 | M3 | Demos vs RL | BC from scripted demos, PPO, and BC+PPO compared at equal environment steps, 3 seeds each | ~6-10 h CPU |
 | M4 | Camera student | DAgger from the M2 teacher into a depth-image student; success with and without camera noise | ~10+ h CPU (rendering is the cost) |
 | M5 | Write-up | README, report with figures and honest limits, video, Hugging Face model card | Small |
