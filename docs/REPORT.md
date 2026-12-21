@@ -151,7 +151,7 @@ The README lists 16, each from a real bug or result. The ones that matter beyond
 - **Simulation only.** No real robot. The gripper was made 20x stiffer than Menagerie's model to hold realistic weights; that matches the real hand's force range, but contact physics in MuJoCo are still an approximation.
 - **One object shape.** Cubes of 3-5 cm only; cylinders, yaw and unseen sizes are planned but not done.
 - **Single seeds** for the camera-student results (3.3, 3.5). Seed 1 of the two best teachers is training; the noisy-camera comparison on fixed scenes adds 3 seeds.
-- **Noise robustness is tested, not trained.** The noisy-camera numbers in 3.5 are for students that never saw noise; a noise-trained student is training.
+- **Noise training trades clean for noisy.** The noisy-camera numbers in the 3.5 table are for students that never saw noise. Training the smooth-scripted student on the noisy camera raised noisy success from 74.0% to 95.0% but lowered clean success from 98.2% to 90.6%; mixing clean and noisy frames is untried. The PPO-teacher version is training.
 - **Easy camera setting.** One cube, fixed camera, no clutter: plain BC from images already works here. DAgger's advantage has to be shown where BC breaks (noise, randomization, fewer demos).
 - **CPU budget.** Runs are short by RL standards (10-20M steps), so PPO-from-scratch results show what is reachable on a laptop, not the method's limit.
 
