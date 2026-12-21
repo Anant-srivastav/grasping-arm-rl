@@ -15,7 +15,7 @@ import numpy as np
 import torch
 
 from grasp.bc import bc_loss, load_demos
-from grasp.env import N_ACT, OBS_DIM
+from grasp.env import dims
 from grasp.evaluate import VAL_SEED, evaluate
 from grasp.ppo import PPO, ActorCritic
 from grasp.vec_env import SubprocVec
@@ -70,6 +70,7 @@ def main():
     with open(os.path.join(a.run, "args.json"), "w") as f:
         json.dump(vars(a), f, indent=1)
     cfg = json.loads(a.cfg)
+    OBS_DIM, N_ACT = dims(cfg)                      # 34 and 5 with the wrist
 
     net = ActorCritic(OBS_DIM, N_ACT, init_std=a.init_std)
     ppo = PPO(net, lr=a.lr, ent=a.ent, min_lr=a.min_lr)

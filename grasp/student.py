@@ -9,10 +9,8 @@ import torch.nn as nn
 
 from grasp.ppo import ObsNorm, mlp
 
-# Indices of the teacher observation the student may also see (see GraspBatch._obs): joints (7),
-# joint speeds (7), gripper width (1), hand position (3), gripper command (1), IK target offset (3).
-# Left out: cube position, cube-to-hand offset, cube speed, lift height.
-PROPRIO_IDX = list(range(0, 18)) + list(range(28, 32))
+from grasp.env import PROPRIO_IDX   # what the student may see of the arm's state (see env.py)
+
 N_PROPRIO = len(PROPRIO_IDX)
 
 
@@ -42,15 +40,23 @@ def random_shift(img, pad=4):
 
 
 class Student(nn.Module):
-    def __init__(self, channels=4, n_act=4, keypoints=32):
+    def __init__(self, channels=4, n_act=4, keypoints=32, n_proprio=N_PROPRIO):
         super().__init__()
         self.enc = nn.Sequential(
             nn.Conv2d(channels, 32, 5, stride=2, padding=2), nn.ELU(),      # 64 -> 32
             nn.Conv2d(32, 32, 3, padding=1), nn.ELU(),
             nn.Conv2d(32, keypoints, 3, padding=1),
             SpatialSoftmax())
-        self.norm = ObsNorm(N_PROPRIO)
-        self.head = mlp(2 * keypoints + N_PROPRIO, (256, 256), n_act)
+        self.norm = ObsNorm(n_proprio)
+        self.head = mlp(2 * keypoints + n_proprio, (256, 256), n_act)
+
+    @classmethod
+    def from_state_dict(cls, sd):
+        """Rebuild a saved student with its own input and output sizes (wrist students are larger)."""
+        last = max(k for k in sd if k.startswith("head.") and k.endswith(".bias"))
+        net = cls(n_act=sd[last].shape[0], n_proprio=sd["norm.mean"].shape[0])
+        net.load_state_dict(sd)
+        return net
 
     def forward(self, img_u8, proprio):
         """img_u8: uint8 [B, 4, 64, 64]; proprio: float [B, N_PROPRIO]."""

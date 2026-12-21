@@ -9,7 +9,7 @@ import json
 import numpy as np
 import torch
 
-from grasp.env import N_ACT, OBS_DIM, scripted_action
+from grasp.env import scripted_action
 from grasp.evaluate import evaluate
 from grasp.ppo import ActorCritic
 
@@ -29,8 +29,7 @@ def main():
     if a.policy == "scripted":
         res = evaluate_scripted(per_env, a.seed, cfg)
     else:
-        net = ActorCritic(OBS_DIM, N_ACT)
-        net.load_state_dict(torch.load(a.policy, weights_only=False)["net"])
+        net = ActorCritic.load(a.policy)
         net.eval()
         res = evaluate(net, n_env=50, per_env=per_env, seed=a.seed, cfg=cfg, deterministic=not a.stochastic)
     res["policy"] = a.policy

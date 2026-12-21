@@ -17,11 +17,11 @@ import torch
 
 from grasp.bc import bc_loss
 from grasp.camera import RGBDCamera
-from grasp.env import N_ACT, OBS_DIM, GraspBatch
+from grasp.env import GraspBatch, dims, proprio_idx
 from grasp.evaluate import VAL_SEED, evaluate
 from grasp.expert import expert_action
 from grasp.ppo import ActorCritic
-from grasp.student import PROPRIO_IDX, Student
+from grasp.student import Student
 
 
 def scripted_teacher(env):
@@ -30,8 +30,7 @@ def scripted_teacher(env):
 
 def ppo_teacher(path):
     """A trained state policy (e.g. the M2 PPO teacher) as the teacher: its mean action, clipped."""
-    net = ActorCritic(OBS_DIM, N_ACT)
-    net.load_state_dict(torch.load(path, weights_only=False)["net"])
+    net = ActorCritic.load(path)
     net.eval()
 
     @torch.no_grad()
@@ -69,7 +68,8 @@ class StudentPolicy:
     @torch.no_grad()
     def __call__(self, obs, env, img=None):
         img = self.images(env) if img is None else img
-        prop = obs[:, PROPRIO_IDX] if torch.is_tensor(obs) else torch.from_numpy(obs[:, PROPRIO_IDX])
+        idx = env.proprio_idx
+        prop = obs[:, idx] if torch.is_tensor(obs) else torch.from_numpy(obs[:, idx])
         return self.net(torch.from_numpy(img), prop).numpy()
 
 
@@ -83,7 +83,7 @@ def rollout(env, policy, beta, n_episodes, rng, teacher_fn=scripted_teacher):
         student = policy(env.obs, env, img)
         use_teacher = rng.random(env.n) < beta
         act = np.where(use_teacher[:, None], teacher, student)
-        imgs.append(img); props.append(env.obs[:, PROPRIO_IDX].copy()); acts.append(teacher)
+        imgs.append(img); props.append(env.obs[:, env.proprio_idx].copy()); acts.append(teacher)
         _, _, done, _, infos = env.step(act)
         for i in np.flatnonzero(done):
             done_eps += 1; wins += infos[i]["success"]
@@ -152,7 +152,7 @@ def main():
         json.dump(vars(a), f, indent=1)
     logf = open(os.path.join(a.run, "log.jsonl"), "a")
 
-    net = Student()
+    net = Student(n_act=dims(cfg)[1], n_proprio=len(proprio_idx(cfg)))
     data = None
     best = -1.0
     for k in range(a.iters):

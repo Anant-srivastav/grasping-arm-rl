@@ -55,6 +55,37 @@ STRONG_GRIP = {"grip_kp": 2000.0, "grip_force": 140.0}
 
 N_ACT = 4
 OBS_DIM = 7 + 7 + 1 + 3 + 3 + 3 + 3 + 1 + 1 + 3   # = 32, see _obs()
+# Indices of the teacher observation the camera student may also see: joints (7), joint speeds (7),
+# gripper width (1), hand position (3), gripper command (1), IK target offset (3), and with the
+# wrist its commanded hand yaw (index 32). Left out: cube position, offset, speed, lift, cube yaw.
+PROPRIO_IDX = list(range(0, 18)) + list(range(28, 32))
+
+# M2 wrist (opt-in, cfg["wrist"] = True): a 5th action turns the hand about the vertical by up to
+# MAX_ROT per step, within +-WRIST_LIM of the ready pose. Two observations are added: the commanded
+# hand yaw and the cube's yaw relative to the hand, folded into [-45, 45) degrees (a cube looks the
+# same every 90 degrees). Rotated cubes (cfg["yaw"]) near 45 degrees defeat a fixed top-down grasp.
+MAX_ROT = np.radians(10)
+WRIST_LIM = np.radians(60)
+
+
+def dims(cfg=None):
+    """(observation size, action size) for an env config."""
+    w = bool((cfg or {}).get("wrist"))
+    return OBS_DIM + 2 * w, N_ACT + w
+
+
+def proprio_idx(cfg=None):
+    return PROPRIO_IDX + ([OBS_DIM] if (cfg or {}).get("wrist") else [])
+
+
+def wrap90(a):
+    """Fold an angle into [-45, 45) degrees, in radians."""
+    return (a + np.pi / 4) % (np.pi / 2) - np.pi / 4
+
+
+def rot_z(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
 
 
 def build_model(half_size=0.02, mass=0.05, friction=1.0, grip_kp=100.0, grip_force=100.0):
@@ -101,14 +132,15 @@ class Kin:
         self.down = None          # target TCP orientation, set from the ready pose
         self.ready_q = self._solve_ready()
 
-    def ik_step(self, d, target, damping=0.05):
+    def ik_step(self, d, target, damping=0.05, down=None):
         """One damped least-squares step: joint change that moves the TCP toward target
-        (position) and keeps the hand's orientation at self.down."""
+        (position) and keeps the hand's orientation at down (default self.down)."""
+        down = self.down if down is None else down
         jp, jr = np.zeros((3, self.m.nv)), np.zeros((3, self.m.nv))
         mujoco.mj_jacSite(self.m, d, jp, jr, self.tcp)
         R = d.site_xmat[self.tcp].reshape(3, 3)
         err_pos = target - d.site_xpos[self.tcp]
-        err_rot = 0.5 * sum(np.cross(R[:, i], self.down[:, i]) for i in range(3))
+        err_rot = 0.5 * sum(np.cross(R[:, i], down[:, i]) for i in range(3))
         J = np.vstack([jp[:, :7], jr[:, :7]])
         e = np.concatenate([err_pos, err_rot])
         return J.T @ np.linalg.solve(J @ J.T + damping ** 2 * np.eye(6), e)
@@ -156,7 +188,11 @@ class GraspBatch:
         self.z0 = np.zeros(n)
         self.target = np.zeros((n, 3))
         self.grip = np.ones(n)
-        self.obs = np.zeros((n, OBS_DIM), np.float32)
+        self.wrist = bool(self.cfg.get("wrist"))
+        self.obs_dim, self.n_act = dims(self.cfg)
+        self.proprio_idx = proprio_idx(self.cfg)
+        self.wyaw = np.zeros(n)           # commanded hand yaw (wrist mode)
+        self.obs = np.zeros((n, self.obs_dim), np.float32)
         for i in range(n):
             self._reset(i)
             self.obs[i] = self._obs(i)
@@ -169,6 +205,14 @@ class GraspBatch:
 
     def obj_pos(self, i):
         return self.data[i].xpos[self.kin.obj_body].copy()
+
+    def obj_yaw(self, i):
+        R = self.data[i].xmat[self.kin.obj_body].reshape(3, 3)
+        return np.arctan2(R[1, 0], R[0, 0])
+
+    def rel_yaw(self, i):
+        """Cube yaw relative to the commanded hand yaw, folded into [-45, 45) degrees."""
+        return wrap90(self.obj_yaw(i) - self.wyaw[i])
 
     def is_grasped(self, i):
         """Gripper commanded closed, fingers stopped at about the object's width (not fully shut),
@@ -240,6 +284,7 @@ class GraspBatch:
         mujoco.mj_forward(self.models[i], d)
         self.target[i] = self.tcp_pos(i)
         self.grip[i] = 1.0
+        self.wyaw[i] = 0.0
         self.z0[i] = self.half[i]
         self.t[i] = self.hold[i] = 0
         self.won[i] = False
@@ -256,8 +301,12 @@ class GraspBatch:
         tgt = np.clip(self.target[i] + MAX_MOVE * a[:3], tcp - 2 * MAX_MOVE, tcp + 2 * MAX_MOVE)
         self.target[i] = np.clip(tgt, WORKSPACE_LO, WORKSPACE_HI)
         self.grip[i] = 1.0 if a[3] > 0 else -1.0   # the command actually sent, not the raw number
+        down = None
+        if self.wrist:
+            self.wyaw[i] = np.clip(self.wyaw[i] + MAX_ROT * a[4], -WRIST_LIM, WRIST_LIM)
+            down = rot_z(self.wyaw[i]) @ k.down
         mujoco.mj_comPos(self.models[i], d)
-        d.ctrl[:7] = np.clip(d.qpos[:7] + k.ik_step(d, self.target[i]), k.lo, k.hi)
+        d.ctrl[:7] = np.clip(d.qpos[:7] + k.ik_step(d, self.target[i], down=down), k.lo, k.hi)
         d.ctrl[7] = 255.0 if a[3] > 0 else 0.0
         mujoco.mj_step(self.models[i], d, nstep=self.n_sub)
 
@@ -327,12 +376,15 @@ class GraspBatch:
         d, k = self.data[i], self.kin
         tcp, obj = self.tcp_pos(i), self.obj_pos(i)
         width = d.qpos[7] + d.qpos[8]
-        return np.concatenate([
+        parts = [
             d.qpos[:7], 0.1 * d.qvel[:7], [width / 0.08],
             tcp, obj, obj - tcp, d.qvel[k.obj_vadr:k.obj_vadr + 3],
             [obj[2] - self.z0[i]], [self.grip[i]],
             self.target[i] - tcp,   # the IK target the actions move; the arm lags it under load
-        ]).astype(np.float32)
+        ]
+        if self.wrist:              # hand yaw (the arm's own state), cube yaw relative to it (privileged)
+            parts.append([self.wyaw[i] / WRIST_LIM, self.rel_yaw(i) / (np.pi / 4)])
+        return np.concatenate(parts).astype(np.float32)
 
 
 def scripted_action(env, i, phase, noise=0.0, rng=None):

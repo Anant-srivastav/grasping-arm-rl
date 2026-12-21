@@ -47,6 +47,15 @@ class ActorCritic(nn.Module):
         nn.init.zeros_(self.actor[-1].bias)
         self.actor[-1].weight.data.mul_(0.01)        # start with near-zero mean actions
 
+    @classmethod
+    def load(cls, path):
+        """A saved policy with its own observation and action sizes (wrist policies are larger)."""
+        import torch as _t
+        sd = _t.load(path, weights_only=False)["net"]
+        net = cls(sd["norm.mean"].shape[0], sd["log_std"].shape[0])
+        net.load_state_dict(sd)
+        return net
+
     def act_mean(self, obs):
         return self.actor(self.norm(obs))
 

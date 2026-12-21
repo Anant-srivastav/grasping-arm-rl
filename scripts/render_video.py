@@ -20,7 +20,7 @@ import numpy as np
 import torch
 from PIL import Image, ImageDraw
 
-from grasp.env import LIFT_HEIGHT, N_ACT, OBS_DIM, GraspBatch
+from grasp.env import LIFT_HEIGHT, GraspBatch
 from grasp.expert import expert_action
 
 W, H = 480, 360
@@ -32,14 +32,12 @@ def make_policy(a, env):
         return (lambda e: expert_action(e, 0)), None
     if a.policy == "ppo":
         from grasp.ppo import ActorCritic
-        net = ActorCritic(OBS_DIM, N_ACT)
-        net.load_state_dict(torch.load(a.ckpt, weights_only=False)["net"])
+        net = ActorCritic.load(a.ckpt)
         net.eval()
         return (lambda e: net.act_mean(torch.from_numpy(e.obs)).detach().numpy()[0]), None
     from grasp.student import Student
     from scripts.train_dagger import StudentPolicy
-    net = Student()
-    net.load_state_dict(torch.load(a.ckpt, weights_only=False)["net"])
+    net = Student.from_state_dict(torch.load(a.ckpt, weights_only=False)["net"])
     net.eval()
     pol = StudentPolicy(net, env.m, json.loads(a.noise), seed=a.seed)
     return (lambda e: pol(e.obs, e)[0]), pol.cam

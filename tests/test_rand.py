@@ -189,3 +189,49 @@ class TestShoves(unittest.TestCase):
             env._reset(0)
             got.append(not env.shoved[0])          # True: a shove is still to come
         self.assertTrue(8 < sum(got) < 32)
+
+
+class TestWrist(unittest.TestCase):
+    def test_sizes_grow_only_with_the_wrist(self):
+        from grasp.env import N_ACT, OBS_DIM, PROPRIO_IDX, dims, proprio_idx
+        self.assertEqual(dims({}), (OBS_DIM, N_ACT))
+        self.assertEqual(dims({"wrist": True}), (OBS_DIM + 2, N_ACT + 1))
+        self.assertEqual(proprio_idx({}), PROPRIO_IDX)
+        self.assertEqual(proprio_idx({"wrist": True}), PROPRIO_IDX + [OBS_DIM])   # hand yaw, not cube yaw
+        env = GraspBatch(1, seed=0, cfg={"wrist": True})
+        self.assertEqual(env.obs.shape, (1, OBS_DIM + 2))
+
+    def test_wrist_action_turns_the_hand_and_folds_the_cube_angle(self):
+        env = GraspBatch(1, seed=1, cfg={"wrist": True})
+        for _ in range(4):
+            env.step(np.array([[0, 0, 0, 1.0, 1.0]]))       # command +10 degrees a step
+        for _ in range(10):
+            env.step(np.array([[0, 0, 0, 1.0, 0.0]]))       # then hold: the arm lags its target, like the TCP
+        R = env.data[0].site_xmat[env.kin.tcp].reshape(3, 3)
+        R0 = env.kin.down
+        turned = np.degrees(np.arctan2(R[1, 0], R[0, 0]) - np.arctan2(R0[1, 0], R0[0, 0]))
+        self.assertAlmostEqual(np.degrees(env.wyaw[0]), 40, delta=1e-6)
+        self.assertAlmostEqual(turned, 40, delta=3)          # the arm follows within a few degrees
+        from grasp.env import wrap90
+        for a, want in ((50, -40), (-50, 40), (30, 30), (95, 5)):
+            self.assertAlmostEqual(np.degrees(wrap90(np.radians(a))), want, places=6)
+
+    def test_expert_with_wrist_lifts_cubes_rotated_near_45_degrees(self):
+        env = GraspBatch(8, seed=2, cfg={"rand": True, "yaw": True, "wrist": True, "expert_smooth": True})
+        wins = eps = 0
+        while eps < 24:
+            _, _, done, _, infos = env.step(np.array([expert_action(env, i) for i in range(env.n)]))
+            for i in np.flatnonzero(done):
+                eps += 1; wins += infos[i]["success"]
+        self.assertGreaterEqual(wins / eps, 0.9)
+
+    def test_saved_wrist_networks_reload_with_their_sizes(self):
+        import os, tempfile, torch
+        from grasp.ppo import ActorCritic
+        from grasp.student import Student
+        p = os.path.join(tempfile.mkdtemp(), "w.pt")
+        torch.save(dict(net=ActorCritic(34, 5).state_dict()), p)
+        net = ActorCritic.load(p)
+        self.assertEqual(net.act_mean(torch.zeros(1, 34)).shape, (1, 5))
+        s = Student.from_state_dict(Student(n_act=5, n_proprio=23).state_dict())
+        self.assertEqual(s(torch.zeros(1, 4, 64, 64, dtype=torch.uint8), torch.zeros(1, 23)).shape, (1, 5))
