@@ -94,9 +94,19 @@ Per-iteration success on 100 episodes: 83, 98, 100, 93, 92, 93, 96, 95%. One DAg
 
 **Caveat, found and fixed:** in this run the "best" iteration was picked with episodes that were also part of the 500-episode test set, so 99.2% is slightly optimistic. Training now picks checkpoints on separate validation episodes (`VAL_SEED`), in both DAgger and PPO. The honest number for this run is the last iteration's **96.2%**.
 
-### Student from the M2 PPO teacher (in progress)
+### Student from the M2 PPO teacher
 
 The plan's M4 is DAgger from the M2 teacher. The M2 PPO network now scores 100% on randomized scenes, so `--teacher runs/ppo_m2_cs_s0/best.pt` makes it the labeller in place of the scripted expert (its mean action, clipped to [-1, 1]). Run: `runs/dagger_m2_ppo_s0`, randomized scenes, the same settings as the smooth-scripted-teacher rerun (10 iterations, 200 + 60 episodes per iteration), so the two teachers compare directly.
+
+**Result:** the best iteration (6, picked on validation episodes) scored **99.4% (98.3-99.8%)** on the 500 randomized test episodes, mean 38 steps, 0.6% timeouts. That matches the 100% teacher within the interval.
+
+| Teacher (randomized scenes, seed 0) | Student test success | Validation success per iteration |
+|---|---|---|
+| Scripted, 8 mm switch | 72.8% (68.7-76.5%) | peaked at 72%, then 43-59% |
+| Scripted, smooth approach | 98.2% (96.6-99.1%) | 0, 69, 82, 97, 92, 84, 73, 87, 77, 76% |
+| **PPO network** | **99.4% (98.3-99.8%)** | 3, 58, 93, 96, 97, 98, 99, 99, 99, 99% |
+
+The PPO-taught student also kept improving: every DAgger round helped or held, where the smooth-scripted student peaked at iteration 3 and fell back. A likely reason: the PPO network's actions are a smooth function of the state everywhere, including the off-course states the student drives into, while the scripted teacher's rules still change abruptly at a few thresholds. One seed per teacher, so this is a finding to repeat, not a settled ranking.
 
 On 100 randomized episodes each, both teachers succeed every time. The PPO network changes its up/down action less from step to step than the smooth scripted teacher (5% vs 11% of steps jump by more than 0.5), but it changes its sideways action a little more.
 
