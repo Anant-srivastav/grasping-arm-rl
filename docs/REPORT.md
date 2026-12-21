@@ -135,6 +135,21 @@ In the failure, a small teal cube sits close to the robot's base, low-contrast a
 
 **The PPO teacher was better still, and stable.** The smooth-scripted student peaked at iteration 3 (97% on validation) and then fell back to 73-87%; its last iteration scored only 82.8% on test. The PPO-taught student improved or held every iteration (3, 58, 93, 96, 97, 98, 99, 99, 99, 99%), so its last iteration is as good as its best. It also lost only 5 points to camera noise, against 24 for the smooth-scripted student. A likely reason, not yet tested: a network's actions change smoothly with the state everywhere, including the off-course states the student drives into, while the scripted rules still switch at a few thresholds. Seed 1 of both students is training to check the ranking holds.
 
+### 3.6 Held-out tests: new shapes, unseen sizes, shoves
+
+Tested only, never trained on: upright cylinders, cubes smaller (2.5-3 cm) and larger (5-6 cm) than the 3-5 cm training range, and a single sideways shove per episode, either on the table before the grasp or while the object is held.
+
+| 500 test episodes, randomized scenes | Scripted teacher (smooth) | PPO teacher | Student, PPO teacher | Student, smooth scripted teacher |
+|---|---|---|---|---|
+| Training conditions (3-5 cm cubes) | 100% | 100% | 99.4% | 98.2% |
+| Cylinders | 100% | 100% | 93.2% (90.6-95.1%) | 84.8% (81.4-87.7%) |
+| Small cubes, 2.5-3 cm | 99.4% | 100% | 94.0% (91.6-95.8%) | 92.0% (89.3-94.1%) |
+| Large cubes, 5-6 cm | 100% | 100% | 98.4% (96.9-99.2%) | 89.8% (86.8-92.2%) |
+| Shove on the table (0.7-1.2 m/s, step 5-15) | 99.8% | **91.8%** (89.1-93.9%) | **79.4%** (75.6-82.7%) | 84.6% (81.2-87.5%) |
+| Shove while held (1-2 m/s, at 5 cm) | 100% | 98.4% | 90.2% (87.3-92.5%) | 90.8% (87.9-93.0%) |
+
+The teachers barely notice new shapes and sizes; the camera students lose 2-15 points, and the PPO-taught student less than the scripted-taught one. Shoves on the table are the real weakness, and it begins with the PPO teacher (91.8% vs the scripted teacher's 99.8%): in its failures the gripper stays closed about twice as long, consistent with closing where the cube was and never retrying, a recovery it had no reason to learn when the cube never moved on its own. Its student loses more (79.4%). The fix being tested is to fine-tune the PPO teacher with random shoves during training.
+
 ## 4. Lessons
 
 The README lists 16, each from a real bug or result. The ones that matter beyond this project:
@@ -149,7 +164,7 @@ The README lists 16, each from a real bug or result. The ones that matter beyond
 ## 5. Limits (read before quoting any number)
 
 - **Simulation only.** No real robot. The gripper was made 20x stiffer than Menagerie's model to hold realistic weights; that matches the real hand's force range, but contact physics in MuJoCo are still an approximation.
-- **One object shape.** Cubes of 3-5 cm only; cylinders, yaw and unseen sizes are planned but not done.
+- **Trained on cubes only.** Cylinders, unseen sizes and shoves are tested (3.6), not trained; yaw (rotated objects) is not done.
 - **Single seeds** for the camera-student results (3.3, 3.5). Seed 1 of the two best teachers is training; the noisy-camera comparison on fixed scenes adds 3 seeds.
 - **Noise training trades clean for noisy.** The noisy-camera numbers in the 3.5 table are for students that never saw noise. Training the smooth-scripted student on the noisy camera raised noisy success from 74.0% to 95.0% but lowered clean success from 98.2% to 90.6%; mixing clean and noisy frames is untried. The PPO-teacher version is training.
 - **Easy camera setting.** One cube, fixed camera, no clutter: plain BC from images already works here. DAgger's advantage has to be shown where BC breaks (noise, randomization, fewer demos).

@@ -87,6 +87,23 @@ The first PPO run on randomized scenes (1.77M steps) learned to avoid succeeding
 
 Fix: `--continue-success` keeps training episodes going after success, so holding above the line keeps paying, and the +10 is paid once. Evaluation still ends at success, so test numbers stay comparable. Run: `runs/ppo_m2_cs_s0`, 20M steps. Validation success reached 100% at 0.23M steps and stayed there or near it: 74% of the later checks scored at least 99%, the mean was 98.0%, and the worst was 60.5%. The best checkpoint scored **100% (99.2-100%)** on the 500 test episodes, with no drops or timeouts and a mean of 38 steps per episode, against 22.2% before the fix.
 
+### Held-out tests: cylinders, unseen sizes, shoves
+
+None of these were seen in training. They are opt-in test conditions (`cfg["rand_extra"]` for cylinders and size ranges, `cfg["shove"]` for pushes), so every trained policy keeps the scenes it learned on. Cylinders stand upright with diameter = height, so the same grasp check applies. A table shove adds a random sideways velocity once, before the grasp (it slides the cube about 3-9 cm); a held shove pushes the object once when it is grasped and 5 cm up.
+
+| 500 test episodes, randomized scenes | Scripted teacher (smooth) | PPO teacher | Student, PPO teacher | Student, smooth scripted teacher |
+|---|---|---|---|---|
+| Training conditions (3-5 cm cubes) | 100% | 100% | 99.4% | 98.2% |
+| Cylinders | 100% | 100% | 93.2% (90.6-95.1%) | 84.8% (81.4-87.7%) |
+| Small cubes, 2.5-3 cm | 99.4% | 100% | 94.0% (91.6-95.8%) | 92.0% (89.3-94.1%) |
+| Large cubes, 5-6 cm | 100% | 100% | 98.4% (96.9-99.2%) | 89.8% (86.8-92.2%) |
+| Shove on the table (0.7-1.2 m/s, step 5-15) | 99.8% | **91.8%** (89.1-93.9%) | **79.4%** (75.6-82.7%) | 84.6% (81.2-87.5%) |
+| Shove while held (1-2 m/s, at 5 cm) | 100% | 98.4% | 90.2% (87.3-92.5%) | 90.8% (87.9-93.0%) |
+
+- **The teachers transfer almost perfectly** to the new shapes and sizes, since they see the object's exact position.
+- **The camera students lose 2-15 points on new shapes and sizes.** The PPO-taught student holds up better on every one of them (93-98% vs 85-92%). Cylinders were the only condition where objects ended up out of reach (2-3.6% of episodes: a knocked cylinder rolls).
+- **Shoves on the table are the weak spot, and it starts with the PPO teacher.** The scripted teacher has an explicit "missed: open and go back above it" rule and scores 99.8%. The PPO teacher never saw the cube move on its own during training: its failures come mostly from early shoves (steps 6-8), and in failed episodes the gripper stays shut about twice as long (60 vs 29 steps), as if closing where the cube used to be and not retrying. Its student inherits that and loses more (79.4%). A fine-tune of the PPO teacher with random shoves in training is running (`runs/ppo_m2_shove_s0`).
+
 ## M4: camera student with DAgger (done on fixed and randomized scenes; seed 1 and noise training running)
 
 **Result (seed 0, clean camera, 8 iterations, 25k labelled frames):** the camera student matches its privileged teacher.
