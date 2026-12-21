@@ -14,19 +14,19 @@ Plan and milestones: [PLAN.md](PLAN.md). Draft write-up: [docs/REPORT.md](docs/R
 |---|---|---|
 | ![](docs/expert_rand.gif) | ![](docs/student_clean.gif) | ![](docs/ppo_hover.gif) |
 
-## Status: M0 done (environment + scripted grasp)
+## M0: environment and scripted grasp (done)
 
 | Check | Result | How to reproduce |
 |---|---|---|
 | Scripted grasp, no noise | 98.5% success (400 episodes) | `uv run python -m scripts.smoke --episodes 400 --no-camera` |
 | Scripted grasp, noisy approach (demo setting) | 98.0% success (401 episodes) | add `--noise 0.3` |
-| Simulation speed | ~2,400 control steps/s, one process | same command |
+| Scripted grasp, fixed 500-episode test set | 97.8% (96.1-98.8%) | `uv run python -m scripts.eval_policy scripted` |
+| Simulation speed | ~2,400 control steps/s, one process | same smoke command |
 | 64x64 depth camera | ~500-570 frames/s | `uv run python -m scripts.smoke` |
-| Tests | 5 pass, including "random actions never count as success" | `uv run python -m unittest -v` |
 
-Success means the cube is 10 cm above its start, between the fingertips with the gripper closed on it, for 1 s.
+Success means the cube is 10 cm above its start, between the fingertips with the gripper closed on it, for 1 s. The test suite (26 tests, `uv run python -m unittest discover -s tests`) includes "random actions never count as success".
 
-## M2: domain randomization (code done, on branch `m2-randomization`)
+## M2: domain randomization (done)
 
 Each episode draws a new cube size, mass, friction and colour, new lighting, and a slightly moved camera (`RAND_FULL` in `grasp/env.py`). Turn it on with `cfg={"rand": True}`, or name a subset: `{"rand": {"colour": True}}`. Off by default: a check confirmed the code reproduces the earlier version exactly (300 steps x 4 copies, every observation and reward identical).
 
@@ -182,23 +182,21 @@ nice -n 10 uv run python -m scripts.train_ppo --run runs/bcppo_s0 --init runs/bc
     --critic-warmup 10 --bc-coef 1.0 --total-steps 5e6
 ```
 
-## M1: PPO code ready, training not started
+## M1: PPO lifts a cube from state (done)
 
-| Item | State |
-|---|---|
-| Scripted baseline on the fixed 500-episode test set | **97.8%** (95% CI 96.1-98.8%) - `uv run python -m scripts.eval_policy scripted` |
-| PPO + observation normaliser + parallel workers | Written; 9 tests pass |
-| Pipeline check (61k steps, 4 workers) | Runs, saves, resumes, evaluates; episode return 0.6 -> 95 (learns to reach). No lifting yet, as expected that early |
-| Speed | ~6,000 steps/s with 4 workers |
+PPO from scratch on the plain task (one 4 cm cube, position randomized on the table), run as part of the M3 comparison (`runs/m3/ppo_s*`, 10M env steps each, episodes continue past success during training):
 
-To train (after the OpenVINO build and quantization runs finish; `nice` keeps it polite to other jobs):
+| Seed | First validation check at 80% or more | Test success (500 episodes) |
+|---|---|---|
+| 0 | 0.26M env steps (99.5%) | **100% (99.2-100%)**, mean 37 steps |
+| 1 | 0.20M env steps (92.0%) | **100% (99.2-100%)**, mean 38 steps |
+
+The plan's target was over 80%. Both seeds pass it within about a quarter of a million env steps (1-2 minutes of training at 3,000-4,800 steps/s on this shared CPU), and beat the scripted controller's 97.8%. Seed 2 is still training. Validation success after that is not perfectly flat: seed 0 dipped to 44% at 1.8M steps and seed 1 to 56.5% at 7.3M, each recovering within a few checks ([figure](docs/fig/m3_curves.png)), which is why checkpoints are picked on validation episodes.
 
 ```bash
-nice -n 10 uv run python -m scripts.train_ppo --run runs/ppo_s0 --seed 0 --total-steps 20e6
+nice -n 10 uv run python -m scripts.train_ppo --run runs/ppo_s0 --seed 0 --total-steps 10e6 --continue-success
 uv run python -m scripts.eval_policy runs/ppo_s0/best.pt --out runs/ppo_s0/test.json
 ```
-
-Repeat with `--seed 1` and `--seed 2`: the plan reports every method over 3 seeds.
 
 ## Environment
 
