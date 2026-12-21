@@ -24,7 +24,7 @@ Each episode draws a new cube size, mass, friction and colour, new lighting, and
 
 ![16 randomized episodes from the student's camera](docs/m2_randomized_views.png)
 
-**The gripper sets the limits.** First try with wide ranges, privileged expert, 500 test episodes:
+**The gripper had to change.** First try with Menagerie's gripper, privileged expert, 500 test episodes:
 
 | Randomized | Expert success |
 |---|---|
@@ -34,19 +34,27 @@ Each episode draws a new cube size, mass, friction and colour, new lighting, and
 | size, 3-5 cm cubes | 78.4% |
 | mass, 20-200 g | **28.4%** |
 
-Heavy cubes were grasped but slid out when lifted (100% success under 50 g, 0% over 120 g); small cubes were lifted but slipped (20% for cubes under 3.5 cm). The reason is the gripper model: Menagerie's Panda hand is a soft position controller (100 N/m on the finger tendon), so it squeezes a 4 cm cube with about 2 N, and smaller cubes with less. (The real Franka Hand grips with up to 70 N.) Lifting at a quarter of the speed fixed it up to about 100 g (88%); nothing held 150 g.
+Heavy cubes were grasped but slid out when lifted (0% over 120 g), and small cubes slipped. Menagerie's Panda hand is a soft position controller (100 N/m on the finger tendon): it squeezes a 4 cm cube with about **1 N per finger**, and smaller cubes with less. The real Franka Hand grips with up to 70 N.
 
-So the ranges are now 3.5-5 cm cubes and 20-80 g, and the expert has an opt-in slow lift (`cfg["expert_lift"] = 0.25`, off by default so earlier results stand):
+**Stronger gripper (`STRONG_GRIP`, used automatically with randomization).** Measured on 4 cm cubes, expert at full lift speed:
 
-| Expert, 500 test episodes | Success (95% CI) |
+| Finger stiffness | Squeeze per finger | 100 g | 300 g | 500 g | 3 cm cube, 200 g |
+|---|---|---|---|---|---|
+| 100 N/m (Menagerie) | 1.0 N | 2% | 0% | 0% | 0% |
+| 500 N/m | 4.9 N | 100% | 94% | 10% | 67% |
+| 1000 N/m | 9.8 N | 100% | 100% | 96% | 100% |
+| **2000 N/m (chosen)** | **19.5 N** | 100% | 100% | 100% | 100% |
+| 4000 N/m | 37.8 N | 92% | 62% | 100% | 29% |
+
+4000 N/m is too stiff: the fingers sink 2 mm into the cube and squeeze it out. At 2000 N/m (force limit 140 N, the real hand's peak) the expert held 3 cm cubes up to 750 g on a slippery surface (96%). The weight range is 20-300 g, a wide margin. The finger damping scales with the stiffness, so closing takes about as long as before.
+
+| Expert, 500 test episodes, full randomization (3-5 cm, 20-300 g, friction 0.5-1.2, colour, light, camera) | Success (95% CI) |
 |---|---|
-| Full randomization, full-speed lift | 84.4% (81.0-87.3%) |
-| **Full randomization, 1/4-speed lift** | **100% (99.2-100%)** |
-| No randomization, 1/4-speed lift | 100% (99.2-100%) |
+| Menagerie gripper | 18.2% (15.1-21.8%) |
+| **Stronger gripper** | **100% (99.2-100%)** |
+| Stronger gripper, no randomization | 100% (99.2-100%) |
 
-The last row also explains the 3.4% timeouts of the M0-M4 teacher: cubes slipping during a fast lift.
-
-**Decision left open:** keep Menagerie's gripper and these narrow ranges, or raise the gripper's force towards the real hand's and test heavier objects. The second changes the robot model, so it should be a deliberate choice.
+This also explains the 3.4% timeouts of the M0-M4 teacher: cubes slipping out of the weak grip during the lift. Those milestones keep the original gripper, so their results stand; the slower teacher lift tried first (`cfg["expert_lift"]`) is kept as an option but is no longer needed.
 
 The DAgger script takes the same config: `--cfg '{"rand": true, "expert_lift": 0.25}'`.
 
@@ -143,4 +151,4 @@ Repeat with `--seed 1` and `--seed 2`: the plan reports every method over 3 seed
 10. **Exploration noise can erase what was cloned.** Std 0.3 dropped training success to 7-21% and PPO then learned from failures; std 0.1 plus a fading BC loss on the demos (DAPG) keeps it near 80%.
 11. **A tiny DAgger test proves the loop, not the method.** 24 episodes per iteration gave 0%; 160 teacher episodes gave 98%. Check data volume before suspecting the algorithm.
 12. **Never choose a model with test episodes.** The per-iteration check used the first 100 of the 500 test episodes, so the "best" DAgger iteration scored 99.2%, while the last iteration, chosen blind, scored 96.2%. Checkpoints are now picked on a separate validation seed.
-13. **Check what the hardware can do before randomizing it.** Mass up to 200 g looked like a fair range; the simulated gripper drops anything over about 120 g, so the teacher fell to 28% and a student trained on that data would learn from failures.
+13. **Check what the hardware can do before randomizing it.** Mass up to 200 g looked like a fair range, but the simulated gripper squeezed with 1 N per finger and dropped anything over about 120 g: the teacher fell to 28%, and a student would have learned from failures. Measuring squeeze force against stiffness picked a gripper that holds 750 g.

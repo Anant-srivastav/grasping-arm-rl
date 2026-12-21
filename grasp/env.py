@@ -30,25 +30,37 @@ OBJ_X, OBJ_Y = (0.42, 0.62), (-0.15, 0.15)
 # M2 domain randomization, drawn again at every episode reset. cfg["rand"] = True uses all of these;
 # a dict with some of the keys randomizes only those (the rest stay at the defaults above).
 RAND_FULL = {
-    # Size and mass are limited by the gripper model, not by choice: Menagerie's Panda hand is a soft
-    # position controller (100 N/m on the finger tendon), so it squeezes a 4 cm cube with about 2 N
-    # and smaller cubes with less. With the expert lifting at 1/4 speed: 100 g holds 88% of the
-    # time, 150 g never; 3 cm cubes hold at 50 g. Wider ranges would test the gripper, not the policy.
-    "size": (0.0175, 0.025),      # cube half-size in metres: 3.5-5 cm cubes (default 4 cm)
-    "mass": (0.02, 0.08),         # kg (default 0.05)
+    # These ranges need STRONG_GRIP (used automatically with randomization): Menagerie's gripper
+    # squeezes with about 1 N per finger and drops cubes over ~100 g. With STRONG_GRIP the expert
+    # held 3 cm cubes up to 750 g on a slippery surface (96%), so 300 g leaves a wide margin.
+    "size": (0.015, 0.025),       # cube half-size in metres: 3-5 cm cubes (default 4 cm)
+    "mass": (0.02, 0.30),         # kg (default 0.05)
     "friction": (0.5, 1.2),       # sliding friction (default 1.0)
     "colour": True,               # random saturated colour (default red)
     "light": (0.4, 1.0),          # brightness scale, plus up to 0.3 m of light position jitter
     "camera": (0.02, 2.0),        # camera position jitter (m) and rotation jitter (degrees)
 }
+# M2 gripper: 20x stiffer fingers, about 20 N per finger on a 4 cm cube (the real Franka Hand: up to
+# 70 N continuous). 4000 N/m was tried and is too stiff: the fingers sink 2 mm into the cube and
+# squeeze it out. The force limit is the real hand's peak of 140 N.
+STRONG_GRIP = {"grip_kp": 2000.0, "grip_force": 140.0}
 
 N_ACT = 4
 OBS_DIM = 7 + 7 + 1 + 3 + 3 + 3 + 3 + 1 + 1 + 3   # = 32, see _obs()
 
 
-def build_model(half_size=0.02, mass=0.05, friction=1.0):
-    """Panda scene + a TCP site + one free cube + the student's fixed depth camera (M4)."""
+def build_model(half_size=0.02, mass=0.05, friction=1.0, grip_kp=100.0, grip_force=100.0):
+    """Panda scene + a TCP site + one free cube + the student's fixed depth camera (M4).
+
+    grip_kp, grip_force: stiffness (N/m) and force limit (N) of the finger actuator. Menagerie's
+    defaults (100 N/m, 100 N) squeeze a 4 cm cube with only about 2 N, so heavy cubes slip (M2).
+    The damping is scaled with the stiffness, so the fingers close in about the same time."""
     spec = mujoco.MjSpec.from_file(str(SCENE))
+    if grip_kp != 100.0 or grip_force != 100.0:
+        act = spec.actuator("actuator8")
+        act.gainprm[0] = grip_kp * 0.04 / 255          # ctrl 0-255 maps to a 0-0.04 m finger target
+        act.biasprm[1], act.biasprm[2] = -grip_kp, -grip_kp / 10
+        act.forcerange = [-grip_force, grip_force]
     spec.delete(spec.key("home"))                 # its qpos no longer fits once the cube exists
     spec.body("hand").add_site(name="tcp", pos=[0, 0, TCP_OFFSET], size=[0.005] * 3)
     obj = spec.worldbody.add_body(name="obj", pos=[0.5, 0, half_size])
@@ -112,7 +124,10 @@ class GraspBatch:
 
     def __init__(self, n, seed=0, cfg=None):
         self.cfg = dict(cfg or {})
-        self.m = build_model(**self.cfg.get("model", {}))
+        model_cfg = dict(self.cfg.get("model", {}))
+        if self.cfg.get("rand"):                         # randomized cubes need the stronger gripper,
+            model_cfg = {**STRONG_GRIP, **model_cfg}     # unless the config sets the grip itself
+        self.m = build_model(**model_cfg)
         self.kin = Kin(self.m)
         self.n_sub = round(CTRL_DT / self.m.opt.timestep)
         self.rng = np.random.default_rng(seed)

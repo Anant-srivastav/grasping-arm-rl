@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 
 from grasp.camera import RGBDCamera
-from grasp.env import RAND_FULL, GraspBatch
+from grasp.env import RAND_FULL, STRONG_GRIP, GraspBatch
 from grasp.expert import expert_action
 
 
@@ -56,8 +56,14 @@ class TestRandomization(unittest.TestCase):
         np.testing.assert_array_equal(own[3], base[3])                    # same shape, same depth
         cam.close()
 
-    def test_expert_with_slow_lift_handles_randomized_cubes(self):
-        env = GraspBatch(8, seed=5, cfg={"rand": True, "expert_lift": 0.25})
+    def test_randomization_uses_the_strong_gripper(self):
+        kp = lambda env: -env.m.actuator("actuator8").biasprm[1]
+        self.assertEqual(kp(GraspBatch(1, seed=0)), 100.0)
+        self.assertEqual(kp(GraspBatch(1, seed=0, cfg={"rand": True})), STRONG_GRIP["grip_kp"])
+        self.assertEqual(kp(GraspBatch(1, seed=0, cfg={"rand": True, "model": {"grip_kp": 100.0}})), 100.0)
+
+    def test_expert_handles_randomized_cubes(self):
+        env = GraspBatch(8, seed=5, cfg={"rand": True})
         wins = eps = 0
         while eps < 24:
             _, _, done, _, infos = env.step(np.array([expert_action(env, i) for i in range(8)]))
