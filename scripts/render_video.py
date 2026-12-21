@@ -7,6 +7,7 @@ how many steps in a row the cube has been held above the line (20 = 1 s = succes
     uv run --no-sync --with "imageio[ffmpeg]" --with pillow python -m scripts.render_video \\
         --policy expert --cfg '{"rand": true}' --episodes 4 --out videos/expert_rand.mp4 --gif docs/expert_rand.gif
     ... --policy student --ckpt runs/dagger_s0/best.pt --inset            # camera student, shows its 64x64 view
+    ... --policy student --ckpt runs/dagger_m2_ppo_s0/best.pt --noise '{"depth": 0.01, "dropout": 0.05, "rgb": 8}' --inset
     ... --policy ppo --ckpt runs/ppo_m2_s0/latest.pt --cfg '{"rand": true}' --keep hover
 """
 import argparse
@@ -40,7 +41,7 @@ def make_policy(a, env):
     net = Student()
     net.load_state_dict(torch.load(a.ckpt, weights_only=False)["net"])
     net.eval()
-    pol = StudentPolicy(net, env.m)
+    pol = StudentPolicy(net, env.m, json.loads(a.noise), seed=a.seed)
     return (lambda e: pol(e.obs, e)[0]), pol.cam
 
 
@@ -77,10 +78,11 @@ def main():
     ap.add_argument("--ckpt", default="", help="checkpoint .pt for student/ppo")
     ap.add_argument("--cfg", default="{}", help='env config as JSON, e.g. \'{"rand": true}\'')
     ap.add_argument("--episodes", type=int, default=3, help="episodes to keep")
-    ap.add_argument("--keep", choices=["all", "success", "hover"], default="all",
-                    help="hover: lifted over 5 cm but never succeeded (the reward-hacking PPO policy)")
+    ap.add_argument("--keep", choices=["all", "success", "fail", "hover"], default="all",
+                    help="fail: any failed episode; hover: lifted over 5 cm but never succeeded (the reward-hacking PPO policy)")
     ap.add_argument("--max-tries", type=int, default=40, help="give up after this many episodes")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--noise", default="{}", help='student camera noise as JSON, e.g. \'{"depth": 0.01, "dropout": 0.05, "rgb": 8}\'')
     ap.add_argument("--inset", action="store_true", help="show the student's 64x64 RGB-D view")
     ap.add_argument("--label", default="", help="title line; default: the policy name")
     ap.add_argument("--out", required=True, help="MP4 path")
@@ -114,6 +116,7 @@ def main():
             info = infos[0]
             status = "SUCCESS" if info["success"] else ("LOST" if info["lost"] else "TIMEOUT (no success)")
             ok = (a.keep == "all" or (a.keep == "success" and info["success"])
+                  or (a.keep == "fail" and not info["success"])
                   or (a.keep == "hover" and not info["success"] and max_lift > 0.05))
             print(f"episode {tries}: {status}, max lift {100 * max_lift:.1f} cm, {len(ep)} steps"
                   f"{'  (kept)' if ok else ''}", flush=True)

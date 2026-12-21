@@ -111,6 +111,14 @@ The same DAgger student (10 iterations, 200 teacher episodes then 60 per iterati
 
 The four episodes above are the first four on render seed 0, none skipped; the corner shows the student's own 64x64 RGB and depth input.
 
+With the noisy camera (corner: grainy colour, jittered depth with dead pixels), the same student picked up the cube in the first nine episodes on that seed, then failed the tenth:
+
+| Noisy camera, first four episodes | Noisy camera, the first failure (episode 10) |
+|---|---|
+| ![](student_ppo_noisy.gif) | ![](student_ppo_noisy_fail.gif) |
+
+In the failure, a small teal cube sits close to the robot's base, low-contrast against the blue floor and partly behind the arm. The hand stops beside it and never closes on it until the time limit. That matches the test numbers, where every failure is a timeout; one example does not show it is the main cause.
+
 **The first student looked like it was overfitting, but it wasn't.** Its validation success peaked at 72% and then fell while training loss kept dropping. On a fixed dataset with held-out episodes, held-out loss stayed about three times the training loss from the first epoch, and random-shift augmentation barely helped. Splitting the error by action found it: nearly all of it was the vertical move, and 98% of that was during the approach with the gripper open. The scripted teacher went straight down when within 8 mm of the cube horizontally and back up otherwise. A 64x64 image from a moving camera cannot place the cube to 8 mm (a pixel is about 1 cm), so near the threshold the label is unpredictable from what the student sees. A teacher that lowers the hand gradually as it lines up (`expert_smooth`) cut held-out loss from 0.18-0.22 to 0.12-0.14 on the very same states, and the student from 72.8% to 98.2%.
 
 **The PPO teacher was better still, and stable.** The smooth-scripted student peaked at iteration 3 (97% on validation) and then fell back to 73-87%; its last iteration scored only 82.8% on test. The PPO-taught student improved or held every iteration (3, 58, 93, 96, 97, 98, 99, 99, 99, 99%), so its last iteration is as good as its best. It also lost only 5 points to camera noise, against 24 for the smooth-scripted student. A likely reason, not yet tested: a network's actions change smoothly with the state everywhere, including the off-course states the student drives into, while the scripted rules still switch at a few thresholds. Seed 1 of both students is training to check the ranking holds.
