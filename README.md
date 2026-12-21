@@ -58,6 +58,21 @@ This also explains the 3.4% timeouts of the M0-M4 teacher: cubes slipping out of
 
 The DAgger script takes the same config: `--cfg '{"rand": true}'`.
 
+### Camera student on randomized scenes: the teacher was unlearnable, not the student overfitting
+
+First DAgger run (`--cfg '{"rand": true}'`, 10 iterations, 48k frames): validation success peaked at 72% (iteration 4), then sat at 43-59% while training loss kept falling. Its best iteration scored **72.8% (68.7-76.5%)** on the 500 test episodes; the teacher scores 100%.
+
+It looked like overfitting, so I measured it. On a fixed dataset (18k frames) with a held-out set of separate episodes, training loss halved while held-out loss stayed near 0.20, three times higher, from the first epoch. Random-shift augmentation (DrQ) helped only a little (best held-out 0.184 vs 0.192). Splitting the held-out error by action showed where it was: **the vertical move carried almost all of it, and 98% of that was during the approach with the gripper open**. Closing and lifting were learned fine.
+
+The teacher's approach rule was the cause: within 8 mm of the cube horizontally it went straight down, otherwise back up to 8 cm above. Once the camera moves, a 64x64 image cannot place the cube to 8 mm (a pixel is about 1 cm there), so near the threshold the student cannot tell up from down, and it dithers until timeout. `expert_smooth` lowers the hand gradually as it lines up (fully down within 5 mm, 8 cm up beyond 2 cm). The teacher still scores 100% (99.2-100%) on randomized test episodes. On the same held-out states, only the labels changed:
+
+| Teacher labels | Held-out loss (epochs 3-30) |
+|---|---|
+| Original (8 mm switch) | 0.184-0.219 |
+| **Smooth approach** | **0.122-0.136** |
+
+Rerun with the smooth teacher: `runs/dagger_m2_smooth_s0` (in progress).
+
 ### PPO teacher on randomized scenes: reward hacking found
 
 The first PPO run on randomized scenes (1.77M steps) learned to hover. Success ended the episode with +10 once, but holding the cube lifted pays up to 3.5 every step, so a policy earned more by holding it just under the 10 cm line until the 6 s limit. Training return rose from 132 to 349 while training success fell from 10% to 1-7%. The run was stopped; its best checkpoint (picked on the validation seed) scored **22.2% (18.8-26.0%)** on the 500 test episodes, with 76.6% timeouts.
@@ -159,3 +174,4 @@ Repeat with `--seed 1` and `--seed 2`: the plan reports every method over 3 seed
 12. **Never choose a model with test episodes.** The per-iteration check used the first 100 of the 500 test episodes, so the "best" DAgger iteration scored 99.2%, while the last iteration, chosen blind, scored 96.2%. Checkpoints are now picked on a separate validation seed.
 13. **Check what the hardware can do before randomizing it.** Mass up to 200 g looked like a fair range, but the simulated gripper squeezed with 1 N per finger and dropped anything over about 120 g: the teacher fell to 28%, and a student would have learned from failures. Measuring squeeze force against stiffness picked a gripper that holds 750 g.
 14. **If return rises while success falls, read the reward.** A one-off success bonus that also ends the episode is worth less than a few seconds of a per-step shaping reward, so PPO learned to hover just short of success. Training-only episodes that continue past success removed the incentive.
+15. **A teacher must be imitable, not just correct.** The scripted teacher was 100% successful but switched direction at an 8 mm threshold the camera student could not perceive. The student's error looked like overfitting; splitting it by action and phase found the real cause.
