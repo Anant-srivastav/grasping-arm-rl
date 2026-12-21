@@ -167,8 +167,9 @@ All failures in every row are timeouts: noise makes a student unsure on the appr
 | Smooth scripted teacher | noisy | 90.6% | 95.0% |
 | PPO teacher | clean | 99.4% | 94.0% |
 | **PPO teacher** | **noisy** | **99.6%** | **98.6%** |
+| **PPO teacher** | **50/50 clean and noisy** | **100% (99.2-100%)** | **99.6% (98.6-99.9%)** |
 
-With the PPO teacher, training on the noisy camera is free. A 50/50 clean/noisy mix (`--noise-mix 0.5`, `runs/dagger_m2_ppo_mix_s0`) is training to see whether a mix also helps the scripted case's trade-off.
+With the PPO teacher, training on the noisy camera is free. A 50/50 clean/noisy mix (`--noise-mix 0.5`, `runs/dagger_m2_ppo_mix_s0`) is the best student so far: 100% clean and 99.6% noisy. The same mix with the smooth scripted teacher is training, to see whether a mix removes that teacher's trade-off.
 
 ### Noisy-camera comparison on fixed scenes: BC is enough here
 

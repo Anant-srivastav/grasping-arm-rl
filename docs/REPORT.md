@@ -127,7 +127,7 @@ The same DAgger student (10 iterations, 200 teacher episodes then 60 per iterati
 
 ![Three teachers: validation per iteration, test clean vs noisy](fig/teachers.png)
 
-**Training with the noisy camera** (seed 0): the PPO-taught student reaches 99.6% clean and 98.6% noisy, closing the noise gap at no clean cost. The smooth-scripted student trained the same way gets 95.0% noisy but drops to 90.6% clean.
+**Training with the noisy camera** (seed 0): the PPO-taught student reaches 99.6% clean and 98.6% noisy, closing the noise gap at no clean cost. Training on a 50/50 mix of clean and noisy images did slightly better still: **100% clean, 99.6% noisy**, the best student in the project. The smooth-scripted student trained the same way gets 95.0% noisy but drops to 90.6% clean.
 
 ![The PPO-taught camera student on four randomized scenes in a row, not selected](student_ppo_rand.gif)
 
