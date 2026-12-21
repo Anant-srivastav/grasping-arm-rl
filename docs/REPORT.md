@@ -10,7 +10,7 @@
 - **A camera student matches its teacher.** On fixed scenes, DAgger from a scripted teacher reaches 96.2% against the teacher's 96.6% (3.3). On randomized scenes, a student taught by the PPO network reaches **99.4%** against the teacher's 100%, and keeps **94.0%** with a noisy camera it never trained on (3.5).
 - **Which teacher matters more than how much data.** The same student, on the same randomized scenes, scored 72.8%, 98.2% or 99.4% depending only on the teacher; a second seed gave 86.8% for the smooth scripted teacher and 99.0% for the PPO teacher (3.5).
 - **PPO hacked its reward** on randomized scenes (22.2% test success while return rose); a training-only change fixed it, and the fixed PPO teacher scores **100%** (3.4).
-- **Demos vs RL** (plain task): PPO from scratch reaches 100% within 0.5M env steps; BC from 200 demos uses 25-50x fewer steps but one seed in five lands near 68%; BC+PPO lifts that seed to about 99% almost immediately (3.2; seed 2 of the PPO methods still running).
+- **Demos vs RL** (plain task): PPO from scratch reaches 100% on validation within 1M env steps (99.6% pooled on test); BC from 200 demos uses about 20-90x fewer steps but one seed in five lands near 68% (91.5% pooled); BC+PPO lifts that seed to 99.4% almost immediately and pools to 99.8% (3.2).
 - BC vs DAgger under camera noise over 3 seeds (3.3) is still running.
 
 ## 1. Question
@@ -46,19 +46,19 @@ The scripted controller that records the demos succeeds in 97.8% of test episode
 
 From about 200 demos BC can match the scripted controller, yet the same data gives 54-100% depending on the training seed, with nearly identical validation losses. Offline imitation error does not predict closed-loop success: small mistakes lead to states the demos never covered.
 
-### 3.2 Demos vs RL at equal environment steps (seed 2 of the PPO methods still running)
+### 3.2 Demos vs RL at equal environment steps
 
-Plain task, BC on 200 demos (5 seeds), PPO from scratch and BC+PPO (10M env steps; 2 of 3 seeds finished so far). Runner: `scripts/compare_m3.py`.
+Plain task, BC on 200 demos (5 seeds), PPO from scratch and BC+PPO (3 seeds each, 10M env steps). Runner: `scripts/compare_m3.py`.
 
 | Method | Env steps | Test success per seed | Pooled (95% CI) | Mean episode length |
 |---|---|---|---|---|
 | BC, 200 demos | ~10.8k (the demos) | 97.8, 99.8, 68.6, 97.2, 94.2% | 91.5% (90.4-92.5%) | 47-49 steps |
-| PPO from scratch | 10M | 100, 100% | 100% (99.6-100%) | 37-38 steps |
-| BC + PPO | 10M + demos | 100, 100% | 100% (99.6-100%) | 46-57 steps |
+| PPO from scratch | 10M | 100, 100, 98.8% | 99.6% (99.1-99.8%) | 37-40 steps |
+| BC + PPO | 10M + demos | 100, 100, 99.4% | 99.8% (99.4-99.9%) | 46-57 steps |
 
-- **PPO from scratch** reaches 100% on validation by 0.5M env steps (85% best by 0.25M). On this task RL needs minutes, not hours.
-- **BC** needs 25-50x fewer env steps but is a seed lottery: one seed in five lands at 68.6%.
-- **BC + PPO** removes the lottery. From the weak BC seed (66.2% on validation), it was at 100% on validation by its first check, 0.05M env steps in; its best checkpoint so far scores 99.4% on test (run still going).
+- **PPO from scratch** reaches 100% on validation by 1M env steps on every seed (mean best: 57% by 0.25M, 70% by 0.5M). On this task RL needs minutes, not hours.
+- **BC** needs about 20-90x fewer env steps but is a seed lottery: one seed in five lands at 68.6%.
+- **BC + PPO** removes the lottery. From the weak BC seed (66.2% on validation), it was at 100% on validation by its first check, 0.05M env steps in, and finished at 99.4% on test. At 0.25M env steps BC+PPO's mean best validation is 99%, PPO's 57%.
 - **Speed:** PPO's policies finish in 37-38 steps; BC+PPO keeps the demonstrator's slower pace (46-57), so fine-tuning fixed success, not speed.
 
 ![Validation success vs env steps](fig/m3_curves.png)

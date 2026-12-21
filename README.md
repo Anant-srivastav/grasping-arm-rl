@@ -181,7 +181,7 @@ With the PPO teacher, training on the noisy camera is free. A 50/50 clean/noisy 
 nice -n 10 uv run python -m scripts.train_dagger --run runs/dagger_s0 --iters 8
 ```
 
-## M3: demos vs RL (BC done; 4 of 6 PPO runs done, seed 2 running)
+## M3: demos vs RL (done)
 
 All on the fixed 500-episode test set. Collecting 400 demos takes about 10 s (98.3% of scripted attempts succeed; 21,648 env steps).
 
@@ -208,26 +208,26 @@ Adam moves every weight by about the learning rate in a consistent direction, so
 
 ### Full comparison (plain task, 500 test episodes per seed)
 
-`scripts/compare_m3.py`: BC (200 demos, 5 seeds), PPO from scratch and BC+PPO (10M env steps, `--continue-success`, checkpoints picked on the validation seed), all tested on the 500 test episodes. Seed 2 of BC+PPO is training and seed 2 of PPO has not started, so those rows have 2 seeds so far.
+`scripts/compare_m3.py`: BC (200 demos, 5 seeds), PPO from scratch and BC+PPO (10M env steps, `--continue-success`, checkpoints picked on the validation seed), all tested on the 500 test episodes.
 
 | Method | Env steps | Test success per seed | Pooled (95% CI) | Mean episode length |
 |---|---|---|---|---|
 | BC, 200 demos | ~10.8k (the demos) | 97.8, 99.8, 68.6, 97.2, 94.2% | 91.5% (90.4-92.5%) | 47-49 steps |
-| PPO from scratch | 10M | 100, 100% | 100% (99.6-100%) | 37-38 steps |
-| BC + PPO | 10M + demos | 100, 100% | 100% (99.6-100%) | 46-57 steps |
+| PPO from scratch | 10M | 100, 100, 98.8% | 99.6% (99.1-99.8%) | 37-40 steps |
+| BC + PPO | 10M + demos | 100, 100, 99.4% | 99.8% (99.4-99.9%) | 46-57 steps |
 
-Best validation success reached within each budget (200-episode checks, mean over seeds; the best check so far, so slightly optimistic):
+Best validation success reached within each budget (200-episode checks, mean over 3 seeds; the best check so far, so slightly optimistic):
 
 | Method | 0.25M | 0.5M | 1M | 10M |
 |---|---|---|---|---|
-| PPO from scratch | 85% | 100% | 100% | 100% |
+| PPO from scratch | 57% | 70% | 100% | 100% |
 | BC + PPO | 99% | 100% | 100% | 100% |
 
-**What it shows so far:**
+**What it shows:**
 
-- **On this task RL is not expensive.** PPO from scratch reaches 100% on validation by 0.5M env steps, a few minutes of laptop time, and both seeds score 100% on test.
-- **BC uses about 25-50x fewer env steps** (10.8k of demos against 0.25-0.5M for PPO), but its result depends on the seed: four seeds are at 94-100% and one is at 68.6%.
-- **BC + PPO fixes BC's bad seeds, fast.** BC seed 2 scores 66.2% on validation and 68.6% on test. Started from it, BC+PPO was at 100% on validation by the first check (0.05M env steps, about 15 actor updates after the critic warm-up), and its best checkpoint so far scores 99.4% (98.3-99.8%) on test, mid-run. The good BC seeds stay at 99-100% throughout. So the demos supply most of the skill, and a little RL removes the seed lottery.
+- **On this task RL is not expensive.** PPO from scratch reaches 100% on validation by 1M env steps on every seed (by 0.5M on two of three), a few minutes of laptop time, and scores 98.8-100% on test.
+- **BC uses about 20-90x fewer env steps** (10.8k of demos, against 0.2-0.6M for PPO to pass 80% and up to 1M to reach 100%), but its result depends on the seed: four seeds are at 94-100% and one is at 68.6%.
+- **BC + PPO fixes BC's bad seeds, fast, and is ahead early.** At 0.25M env steps its best validation is 99% against PPO's 57% (mean of 3 seeds). BC seed 2 scores 66.2% on validation and 68.6% on test. Started from it, BC+PPO was at 100% on validation by the first check (0.05M env steps, about 15 actor updates after the critic warm-up) and finished at 99.4% (98.3-99.8%) on test. The good BC seeds stay at 99-100% throughout. So the demos supply most of the skill, and a little RL removes the seed lottery.
 - **The PPO policies finish faster** (37-38 steps against 47-49 for BC). BC+PPO keeps some of the demonstrator's slower pace (46-57 steps): fine-tuning improved success, not speed.
 
 ```bash
@@ -245,8 +245,9 @@ PPO from scratch on the plain task (one 4 cm cube, position randomized on the ta
 |---|---|---|
 | 0 | 0.26M env steps (99.5%) | **100% (99.2-100%)**, mean 37 steps |
 | 1 | 0.20M env steps (92.0%) | **100% (99.2-100%)**, mean 38 steps |
+| 2 | 0.61M env steps (100%) | **98.8% (97.4-99.4%)**, mean 40 steps |
 
-The plan's target was over 80%. Both seeds pass it within about a quarter of a million env steps (1-2 minutes of training at 3,000-4,800 steps/s on this shared CPU), and beat the scripted controller's 97.8%. Seed 2 is still training. Validation success after that is not perfectly flat: seed 0 dipped to 44% at 1.8M steps and seed 1 to 56.5% at 7.3M, each recovering within a few checks ([figure](docs/fig/m3_curves.png)), which is why checkpoints are picked on validation episodes.
+The plan's target was over 80%. All three seeds pass it within 0.2-0.6M env steps (a few minutes of training at 3,000-4,800 steps/s on this shared CPU), and all beat the scripted controller's 97.8%. Validation success after that is not perfectly flat: seed 0 dipped to 44% at 1.8M steps and seed 1 to 56.5% at 7.3M, each recovering within a few checks (seed 2 stayed at 95% or more after 1M) ([figure](docs/fig/m3_curves.png)), which is why checkpoints are picked on validation episodes.
 
 ```bash
 nice -n 10 uv run python -m scripts.train_ppo --run runs/ppo_s0 --seed 0 --total-steps 10e6 --continue-success
