@@ -110,7 +110,15 @@ The PPO-taught student also kept improving: every DAgger round helped or held, w
 
 On 100 randomized episodes each, both teachers succeed every time. The PPO network changes its up/down action less from step to step than the smooth scripted teacher (5% vs 11% of steps jump by more than 0.5), but it changes its sideways action a little more.
 
-`scripts/eval_student.py` tests a saved student on the 500-episode test set, with optional camera noise (`--noise`). The first M2 student scored 70% on a 50-episode check with it, in line with its 72.8% on 500. Tested with the noisy camera it never saw in training (1 cm depth jitter, 5% dead depth pixels, RGB grain), that student fell from **72.8% to 57.8% (53.4-62.1%)** on the 500 test episodes; every failure was a timeout, none dropped the cube. The student from the smooth scripted teacher (98.2% clean, on branch `m2-randomization`) fell to **74.0% (70.0-77.7%)** with the same noise, again all timeouts. Camera noise it never trained on costs both students 15-24 points; training with noise is the next thing to try. The PPO-teacher student gets the same tests when it finishes.
+`scripts/eval_student.py` tests a saved student on the 500-episode test set, with optional camera noise (`--noise`). The first M2 student scored 70% on a 50-episode check with it, in line with its 72.8% on 500. Tested with the noisy camera it never saw in training (1 cm depth jitter, 5% dead depth pixels, RGB grain), that student fell from **72.8% to 57.8% (53.4-62.1%)** on the 500 test episodes; every failure was a timeout, none dropped the cube. The student from the smooth scripted teacher (98.2% clean, on branch `m2-randomization`) fell to **74.0% (70.0-77.7%)** with the same noise, again all timeouts. Camera noise it never trained on costs both students 15-24 points; training with noise is the next thing to try. The PPO-teacher student held up much better: **94.0% (91.6-95.8%)** with the same unseen noise, and its last iteration also scored 99.4% clean, so its result does not depend on picking a checkpoint.
+
+| Student (randomized scenes) | Clean camera | Noisy camera, never trained on | Last iteration, clean |
+|---|---|---|---|
+| Scripted teacher, 8 mm switch | 72.8% | 57.8% (53.4-62.1%) | not tested |
+| Scripted teacher, smooth approach | 98.2% | 74.0% (70.0-77.7%) | 82.8% (79.2-85.9%) |
+| **PPO teacher** | **99.4%** | **94.0% (91.6-95.8%)** | **99.4% (98.3-99.8%)** |
+
+All failures in every row are timeouts: noise makes a student unsure on the approach, it never drops the cube. A noise-trained run of the smooth-scripted student (`runs/dagger_m2_smooth_noisy_s0`) is in progress.
 
 ### Noisy-camera comparison (built, not yet run)
 
