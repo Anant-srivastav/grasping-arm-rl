@@ -119,6 +119,8 @@ The same DAgger student (10 iterations, 200 teacher episodes then 60 per iterati
 
 ![Three teachers: validation per iteration, test clean vs noisy](fig/teachers.png)
 
+**Training with the noisy camera** (seed 0): the PPO-taught student reaches 99.6% clean and 98.6% noisy, closing the noise gap at no clean cost. The smooth-scripted student trained the same way gets 95.0% noisy but drops to 90.6% clean.
+
 ![The PPO-taught camera student on four randomized scenes in a row, not selected](student_ppo_rand.gif)
 
 The four episodes above are the first four on render seed 0, none skipped; the corner shows the student's own 64x64 RGB and depth input.
@@ -166,7 +168,7 @@ The README lists 16, each from a real bug or result. The ones that matter beyond
 - **Simulation only.** No real robot. The gripper was made 20x stiffer than Menagerie's model to hold realistic weights; that matches the real hand's force range, but contact physics in MuJoCo are still an approximation.
 - **Trained on cubes only.** Cylinders, unseen sizes and shoves are tested (3.6), not trained; yaw (rotated objects) is not done.
 - **Few seeds** for the camera-student results: one for the fixed-scene result (3.3), two per teacher for the randomized-scene comparison (3.5), one for the held-out tests (3.6). The noisy-camera comparison on fixed scenes adds 3 seeds.
-- **Noise training trades clean for noisy.** The noisy-camera numbers in the 3.5 table are for students that never saw noise. Training the smooth-scripted student on the noisy camera raised noisy success from 74.0% to 95.0% but lowered clean success from 98.2% to 90.6%; mixing clean and noisy frames is untried. The PPO-teacher version is training.
+- **Noise training.** The noisy-camera numbers in the 3.5 table are for students that never saw noise. Trained on the noisy camera, the smooth-scripted student traded clean for noisy (98.2% → 90.6% clean, 74.0% → 95.0% noisy), while the PPO-taught student lost nothing (99.6% clean, 98.6% noisy). One seed each.
 - **Easy camera setting.** One cube, fixed camera, no clutter: plain BC from images already works here. DAgger's advantage has to be shown where BC breaks (noise, randomization, fewer demos).
 - **CPU budget.** Runs are short by RL standards (10-20M steps), so PPO-from-scratch results show what is reachable on a laptop, not the method's limit.
 

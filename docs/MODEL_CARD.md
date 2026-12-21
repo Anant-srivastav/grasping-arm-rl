@@ -52,7 +52,7 @@ Research and teaching: a small, reproducible example of teacher-student distilla
 - **Simulation only**, never run on a real robot. It is not safe to deploy on hardware.
 - **One object, one table:** cubes only, one at a time, no clutter, camera pose moved only slightly. It will fail on other objects, scenes or camera placements.
 - **Two training seeds.** This checkpoint is seed 0; seed 1 scored 99.0% clean and 90.6% with the noisy camera.
-- **Not trained with camera noise**; the noisy result is a robustness test.
+- **Not trained with camera noise**; the noisy result is a robustness test. The same recipe trained with the noisy camera (`runs/dagger_m2_ppo_noisy_s0`) scores 99.6% clean and 98.6% noisy, the better choice where camera noise is expected.
 
 ## How to reproduce
 

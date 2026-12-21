@@ -152,7 +152,16 @@ On 100 randomized episodes each, both teachers succeed every time. The PPO netwo
 | Scripted teacher, smooth approach | 98.2% | 74.0% (70.0-77.7%) | 82.8% (79.2-85.9%) |
 | **PPO teacher** | **99.4%** | **94.0% (91.6-95.8%)** | **99.4% (98.3-99.8%)** |
 
-All failures in every row are timeouts: noise makes a student unsure on the approach, it never drops the cube. **Training with noise** (smooth scripted teacher, `runs/dagger_m2_smooth_noisy_s0`, same settings plus the noisy camera in every training frame): noisy-camera success rose from 74.0% to **95.0% (92.7-96.6%)**, but clean-camera success fell from 98.2% to 90.6% (87.7-92.9%). A student trained only on noisy images treats clean ones as unfamiliar. Training on a mix of clean and noisy frames is the obvious next step. The same run with the PPO teacher is training (`runs/dagger_m2_ppo_noisy_s0`).
+All failures in every row are timeouts: noise makes a student unsure on the approach, it never drops the cube. **Training with noise** (smooth scripted teacher, `runs/dagger_m2_smooth_noisy_s0`, same settings plus the noisy camera in every training frame): noisy-camera success rose from 74.0% to **95.0% (92.7-96.6%)**, but clean-camera success fell from 98.2% to 90.6% (87.7-92.9%). A student trained only on noisy images treats clean ones as unfamiliar. The same training with the PPO teacher (`runs/dagger_m2_ppo_noisy_s0`) had no such cost: **98.6% (97.1-99.3%) on the noisy camera and 99.6% (98.6-99.9%) on the clean one** (validation per iteration 1, 76, 94, 94, 95, 97, 98, 99, 99, 98%).
+
+| Student (seed 0, randomized scenes) | Trained on | Clean camera | Noisy camera |
+|---|---|---|---|
+| Smooth scripted teacher | clean | 98.2% | 74.0% |
+| Smooth scripted teacher | noisy | 90.6% | 95.0% |
+| PPO teacher | clean | 99.4% | 94.0% |
+| **PPO teacher** | **noisy** | **99.6%** | **98.6%** |
+
+With the PPO teacher, training on the noisy camera is free. A 50/50 clean/noisy mix (`--noise-mix 0.5`, `runs/dagger_m2_ppo_mix_s0`) is training to see whether a mix also helps the scripted case's trade-off.
 
 ### Noisy-camera comparison (built, not yet run)
 
