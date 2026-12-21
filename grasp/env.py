@@ -43,6 +43,9 @@ RAND_FULL = {
 # Optional keys, not in RAND_FULL, so every trained policy keeps the scenes it was trained on:
 #   "cylinder": p     - with probability p the object is an upright cylinder (radius = height/2 =
 #                       the drawn half-size), so the grasp width stays 2 x half-size
+# Shoves (test only): cfg["shove"] = {"speed": [lo, hi]} (m/s, random horizontal direction) plus
+#   "at": [first, last] - once per episode at a random control step in that range (object on the table)
+#   "held": true        - once per episode, the first step the object is grasped and 5 cm up
 # Unseen sizes: cfg["rand_extra"] overrides RAND_FULL keys, e.g. {"size": [0.0125, 0.015]} (2.5-3 cm).
 # M2 gripper: 20x stiffer fingers, about 20 N per finger on a 4 cm cube (the real Franka Hand: up to
 # 70 N continuous). 4000 N/m was tried and is too stiff: the fingers sink 2 mm into the cube and
@@ -147,6 +150,8 @@ class GraspBatch:
         self.t = np.zeros(n, int)
         self.hold = np.zeros(n, int)
         self.won = np.zeros(n, bool)      # continue_success mode: succeeded earlier this episode
+        self.shove_t = np.full(n, -1)     # step of this episode's shove (-1: none, or not yet known)
+        self.shoved = np.zeros(n, bool)
         self.z0 = np.zeros(n)
         self.target = np.zeros((n, 3))
         self.grip = np.ones(n)
@@ -237,6 +242,9 @@ class GraspBatch:
         self.z0[i] = self.half[i]
         self.t[i] = self.hold[i] = 0
         self.won[i] = False
+        sh = self.cfg.get("shove")
+        self.shoved[i] = False
+        self.shove_t[i] = r.integers(sh["at"][0], sh["at"][1] + 1) if sh and "at" in sh else -1
 
     def _apply(self, i, a):
         d, k = self.data[i], self.kin
@@ -251,6 +259,22 @@ class GraspBatch:
         d.ctrl[:7] = np.clip(d.qpos[:7] + k.ik_step(d, self.target[i]), k.lo, k.hi)
         d.ctrl[7] = 255.0 if a[3] > 0 else 0.0
         mujoco.mj_step(self.models[i], d, nstep=self.n_sub)
+
+    def _shove(self, i):
+        """Push the object sideways once per episode (test only): add a horizontal velocity."""
+        sh = self.cfg["shove"]
+        if self.shoved[i]:
+            return
+        if "at" in sh:
+            due = self.t[i] == self.shove_t[i]
+        else:   # "held": the first step it is grasped and lifted 5 cm
+            due = self.is_grasped(i) and self.obj_pos(i)[2] - self.z0[i] > 0.05
+        if due:
+            ang = self.rng.uniform(0, 2 * np.pi)
+            v = self.rng.uniform(*sh["speed"])
+            a = self.kin.obj_vadr
+            self.data[i].qvel[a:a + 2] += v * np.array([np.cos(ang), np.sin(ang)])
+            self.shoved[i] = True
 
     def _reward(self, i):
         tcp, obj = self.tcp_pos(i), self.obj_pos(i)
@@ -275,6 +299,8 @@ class GraspBatch:
         for i in range(self.n):
             self._apply(i, actions[i])
             self.t[i] += 1
+            if self.cfg.get("shove"):
+                self._shove(i)
             r, success, lost, info = self._reward(i)
             rew[i] = r
             if self.cfg.get("continue_success"):

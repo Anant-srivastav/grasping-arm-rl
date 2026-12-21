@@ -150,3 +150,34 @@ class TestShapesAndUnseenSizes(unittest.TestCase):
                 for i in np.flatnonzero(done):
                     eps += 1; wins += infos[i]["success"]
             self.assertGreaterEqual(wins / eps, 0.9, extra)
+
+
+class TestShoves(unittest.TestCase):
+    def test_table_shove_moves_the_object_once_at_the_drawn_step(self):
+        env = GraspBatch(1, seed=6, cfg={"shove": {"at": [3, 3], "speed": [1.0, 1.0]}})
+        p0 = env.obj_pos(0)
+        park = np.array([[0, 0, 0, 1.0]])
+        env.step(park); env.step(park)
+        np.testing.assert_allclose(env.obj_pos(0), p0, atol=1e-4)     # not yet
+        env.step(park)
+        self.assertTrue(env.shoved[0])
+        for _ in range(15):
+            env.step(park)
+        self.assertGreater(np.linalg.norm((env.obj_pos(0) - p0)[:2]), 0.03)   # slid several cm
+
+    def test_held_shove_waits_for_a_lifted_grasp(self):
+        env = GraspBatch(1, seed=7, cfg={"shove": {"held": True, "speed": [1.0, 1.0]}})
+        for _ in range(60):
+            held = env.is_grasped(0) and env.obj_pos(0)[2] - env.z0[0] > 0.05
+            was = env.shoved[0]
+            env.step(np.array([expert_action(env, 0)]))
+            if not was and env.shoved[0]:
+                self.assertTrue(env.is_grasped(0) or held)
+                return
+        self.fail("no shove while held within 60 steps")
+
+    def test_no_shoves_by_default(self):
+        env = GraspBatch(1, seed=8, cfg={"rand": True})
+        for _ in range(40):
+            env.step(np.array([expert_action(env, 0)]))
+        self.assertFalse(env.shoved.any())
