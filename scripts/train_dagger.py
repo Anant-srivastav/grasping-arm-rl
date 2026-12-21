@@ -17,10 +17,27 @@ import torch
 
 from grasp.bc import bc_loss
 from grasp.camera import RGBDCamera
-from grasp.env import GraspBatch
+from grasp.env import N_ACT, OBS_DIM, GraspBatch
 from grasp.evaluate import VAL_SEED, evaluate
 from grasp.expert import expert_action
+from grasp.ppo import ActorCritic
 from grasp.student import PROPRIO_IDX, Student
+
+
+def scripted_teacher(env):
+    return np.array([expert_action(env, i) for i in range(env.n)])
+
+
+def ppo_teacher(path):
+    """A trained state policy (e.g. the M2 PPO teacher) as the teacher: its mean action, clipped."""
+    net = ActorCritic(OBS_DIM, N_ACT)
+    net.load_state_dict(torch.load(path, weights_only=False)["net"])
+    net.eval()
+
+    @torch.no_grad()
+    def teacher(env):
+        return net.act_mean(torch.from_numpy(env.obs)).clamp(-1, 1).numpy()
+    return teacher
 
 
 class StudentPolicy:
@@ -43,13 +60,13 @@ class StudentPolicy:
         return self.net(torch.from_numpy(img), prop).numpy()
 
 
-def rollout(env, policy, beta, n_episodes, rng):
+def rollout(env, policy, beta, n_episodes, rng, teacher_fn=scripted_teacher):
     """Collect (image, proprio, teacher action) until n_episodes finish. Returns data and stats."""
     imgs, props, acts = [], [], []
     done_eps = wins = 0
     while done_eps < n_episodes:
         img = policy.images(env)
-        teacher = np.array([expert_action(env, i) for i in range(env.n)])
+        teacher = teacher_fn(env)
         student = policy(env.obs, env, img)
         use_teacher = rng.random(env.n) < beta
         act = np.where(use_teacher[:, None], teacher, student)
@@ -101,6 +118,8 @@ def main():
     ap.add_argument("--method", default="", help="label for results; default: 'bc' if beta never decays, else 'dagger'")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--teacher", default="scripted",
+                    help="'scripted' (grasp/expert.py) or a PPO checkpoint such as runs/ppo_m2_cs_s0/best.pt")
     ap.add_argument("--cfg", default="", help='environment config as JSON, e.g. \'{"rand": true, "expert_lift": 0.25}\' (M2)')
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
@@ -110,6 +129,7 @@ def main():
     cfg = json.loads(a.cfg) if a.cfg else None
     method = a.method or ("bc" if a.beta0 == 1.0 and a.beta_decay == 1.0 else "dagger")
     rng = np.random.default_rng(a.seed)
+    teacher_fn = scripted_teacher if a.teacher == "scripted" else ppo_teacher(a.teacher)
     os.makedirs(a.run, exist_ok=True)
     with open(os.path.join(a.run, "args.json"), "w") as f:
         json.dump(vars(a), f, indent=1)
@@ -123,7 +143,8 @@ def main():
         beta = a.beta0 * a.beta_decay ** k
         env = GraspBatch(a.n_env, seed=10_000 * (a.seed + 1) + k, cfg=cfg)   # never the test seed
         pol = StudentPolicy(net, env.m, train_noise, seed=k)
-        I, P, A, roll_succ = rollout(env, pol, beta, a.eps_first if k == 0 else a.eps_per_iter, rng)
+        I, P, A, roll_succ = rollout(env, pol, beta, a.eps_first if k == 0 else a.eps_per_iter, rng,
+                                    teacher_fn)
         pol.cam.close()
         data = (I, P, A) if data is None else tuple(np.concatenate([x, y]) for x, y in zip(data, (I, P, A)))
         print(f"iter {k}: beta {beta:.3f}, rollout success {roll_succ:.0%}, +{len(I):,} samples", flush=True)
@@ -150,7 +171,7 @@ def main():
         epol = StudentPolicy(net, GraspBatch(1).m, eval_noise, seed=123)
         ev = evaluate(epol, n_env=50, per_env=a.final_episodes // 50, cfg=cfg, pass_env=True)
         ev.update(method=method, seed=a.seed, cfg=cfg, train_noise=train_noise, eval_noise=eval_noise,
-                  samples=len(data[0]), iters=a.iters)
+                  samples=len(data[0]), iters=a.iters, teacher=a.teacher)
         with open(os.path.join(a.run, "test.json"), "w") as f:
             json.dump(ev, f, indent=1)
         print(f"FINAL (best iteration): {ev['success']:.1%} (95% CI {ev['ci95'][0]:.1%}-{ev['ci95'][1]:.1%}) "

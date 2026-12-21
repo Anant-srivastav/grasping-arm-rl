@@ -72,3 +72,31 @@ class TestStudent(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTeachers(unittest.TestCase):
+    def test_ppo_teacher_labels_are_the_clipped_mean_action_and_drive_the_rollout(self):
+        import os, tempfile
+        from grasp.env import N_ACT, OBS_DIM
+        from grasp.ppo import ActorCritic
+        from scripts.train_dagger import StudentPolicy, ppo_teacher, rollout
+        torch.manual_seed(0)
+        net = ActorCritic(OBS_DIM, N_ACT)
+        net.actor[-1].weight.data.normal_(0, 1.0)             # large outputs, so clipping matters
+        path = os.path.join(tempfile.mkdtemp(), "t.pt")
+        torch.save(dict(net=net.state_dict()), path)
+        teacher = ppo_teacher(path)
+        env = GraspBatch(2, seed=0)
+        a = teacher(env)
+        with torch.no_grad():
+            want = net.act_mean(torch.from_numpy(env.obs)).clamp(-1, 1).numpy()
+        np.testing.assert_allclose(a, want, atol=1e-6)
+        self.assertTrue((np.abs(a) == 1).any())
+        pol = StudentPolicy(Student(), env.m)
+        seen = []
+        def spy(e):
+            out = teacher(e); seen.append(out); return out
+        I, P, A, _ = rollout(env, pol, 1.0, 1, np.random.default_rng(0), teacher_fn=spy)
+        pol.cam.close()
+        np.testing.assert_array_equal(A, np.concatenate(seen))   # every label is the teacher's action
+
