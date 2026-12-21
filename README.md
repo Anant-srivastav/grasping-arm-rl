@@ -104,7 +104,7 @@ None of these were seen in training. They are opt-in test conditions (`cfg["rand
 - **The camera students lose 2-15 points on new shapes and sizes.** The PPO-taught student holds up better on every one of them (93-98% vs 85-92%). Cylinders were the only condition where objects ended up out of reach (2-3.6% of episodes: a knocked cylinder rolls).
 - **Shoves on the table are the weak spot, and it starts with the PPO teacher.** The scripted teacher has an explicit "missed: open and go back above it" rule and scores 99.8%. The PPO teacher never saw the cube move on its own during training: its failures come mostly from early shoves (steps 6-8), and in failed episodes the gripper stays shut about twice as long (60 vs 29 steps), as if closing where the cube used to be and not retrying. Its student inherits that and loses more (79.4%). **A first fix failed.** Fine-tuning the PPO teacher for 5M steps with random shoves in half the training episodes (`runs/ppo_m2_shove_s0`, from the 100% checkpoint, action std 0.1, learning rate starting at 3e-5) made it worse, not better: validation under shoves drifted from about 100% to about 90%, and the final checkpoint scored 77.0% on table shoves and 93.8% on plain scenes (from 91.8% and 100%). The adaptive learning rate climbed to about 2e-4 within a few iterations, the same kind of damage as the BC fine-tuning in M3. The checkpoint picked on validation is essentially the starting policy (90.0% on table shoves). Next: PPO trained from scratch with shoves present from the start (`runs/ppo_m2_shovefs_s0`).
 
-## M4: camera student with DAgger (done on fixed and randomized scenes; seed 1 and noise training running)
+## M4: camera student with DAgger (done on fixed and randomized scenes, 2 seeds; noise training running)
 
 **Result (seed 0, clean camera, 8 iterations, 25k labelled frames):** the camera student matches its privileged teacher.
 
@@ -131,7 +131,16 @@ The plan's M4 is DAgger from the M2 teacher. The M2 PPO network now scores 100% 
 | Scripted, smooth approach | 98.2% (96.6-99.1%) | 0, 69, 82, 97, 92, 84, 73, 87, 77, 76% |
 | **PPO network** | **99.4% (98.3-99.8%)** | 3, 58, 93, 96, 97, 98, 99, 99, 99, 99% |
 
-The PPO-taught student also kept improving: every DAgger round helped or held, where the smooth-scripted student peaked at iteration 3 and fell back. A likely reason: the PPO network's actions are a smooth function of the state everywhere, including the off-course states the student drives into, while the scripted teacher's rules still change abruptly at a few thresholds. One seed per teacher, so this is a finding to repeat, not a settled ranking.
+The PPO-taught student also kept improving: every DAgger round helped or held, where the smooth-scripted student peaked at iteration 3 and fell back. A likely reason: the PPO network's actions are a smooth function of the state everywhere, including the off-course states the student drives into, while the scripted teacher's rules still change abruptly at a few thresholds.
+
+**Seed 1 confirms it** (same settings, new training seed):
+
+| Teacher | Seed 0: clean / noisy camera | Seed 1: clean / noisy camera | Seed 1 validation per iteration |
+|---|---|---|---|
+| Scripted, smooth approach | 98.2% / 74.0% | 86.8% (83.6-89.5%) / 60.2% (55.8-64.4%) | 0, 17, 69, 67, 72, 89, 82, 79, 81, 79% |
+| **PPO network** | **99.4% / 94.0%** | **99.0% (97.7-99.6%) / 90.6% (87.7-92.9%)** | 4, 13, 88, 95, 99, 99, 100, 100, 99, 100% |
+
+The PPO-taught student is the better and steadier one on both seeds; the smooth-scripted student also varies much more between seeds (86.8-98.2% clean).
 
 On 100 randomized episodes each, both teachers succeed every time. The PPO network changes its up/down action less from step to step than the smooth scripted teacher (5% vs 11% of steps jump by more than 0.5), but it changes its sideways action a little more.
 

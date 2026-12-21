@@ -51,7 +51,7 @@ Research and teaching: a small, reproducible example of teacher-student distilla
 
 - **Simulation only**, never run on a real robot. It is not safe to deploy on hardware.
 - **One object, one table:** cubes only, one at a time, no clutter, camera pose moved only slightly. It will fail on other objects, scenes or camera placements.
-- **One training seed.** A second seed is training.
+- **Two training seeds.** This checkpoint is seed 0; seed 1 scored 99.0% clean and 90.6% with the noisy camera.
 - **Not trained with camera noise**; the noisy result is a robustness test.
 
 ## How to reproduce
