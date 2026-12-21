@@ -7,7 +7,7 @@ import torch
 from grasp.camera import RGBDCamera
 from grasp.env import GraspBatch
 from grasp.expert import expert_action
-from grasp.student import PROPRIO_IDX, SpatialSoftmax, Student
+from grasp.student import PROPRIO_IDX, SpatialSoftmax, Student, random_shift
 
 
 class TestStudent(unittest.TestCase):
@@ -22,6 +22,17 @@ class TestStudent(unittest.TestCase):
         after = env._obs(0)[PROPRIO_IDX]
         np.testing.assert_array_equal(before, after)
         self.assertFalse(np.array_equal(env._obs(0)[18:21], before[15:18]))   # the cube did move
+
+    def test_random_shift_moves_whole_image_by_at_most_pad(self):
+        img = torch.zeros(16, 4, 64, 64, dtype=torch.uint8)
+        img[:, :, 30, 30] = 255                              # one bright pixel
+        out = random_shift(img, pad=4)
+        self.assertEqual(out.dtype, torch.uint8)
+        for b in range(16):
+            ys, xs = torch.nonzero(out[b, 0] == 255, as_tuple=True)
+            self.assertEqual(len(ys), 1)                     # moved, not smeared
+            self.assertLessEqual(abs(ys.item() - 30), 4); self.assertLessEqual(abs(xs.item() - 30), 4)
+            self.assertTrue(torch.equal(out[b, 0] == 255, out[b, 3] == 255))   # RGB and depth move together
 
     def test_spatial_softmax_finds_the_peak(self):
         x = torch.full((1, 1, 9, 9), -50.0)

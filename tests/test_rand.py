@@ -71,6 +71,26 @@ class TestRandomization(unittest.TestCase):
                 eps += 1; wins += infos[i]["success"]
         self.assertGreaterEqual(wins / eps, 0.9)
 
+    def test_smooth_expert_handles_randomized_cubes(self):
+        env = GraspBatch(8, seed=6, cfg={"rand": True, "expert_smooth": True})
+        wins = eps = 0
+        while eps < 24:
+            _, _, done, _, infos = env.step(np.array([expert_action(env, i) for i in range(8)]))
+            for i in np.flatnonzero(done):
+                eps += 1; wins += infos[i]["success"]
+        self.assertGreaterEqual(wins / eps, 0.9)
+
+    def test_smooth_expert_height_changes_gradually_with_alignment(self):
+        env = GraspBatch(1, seed=0, cfg={"expert_smooth": True})
+        obj = env.obj_pos(0)
+        zs = []
+        for dx in np.linspace(0, 0.03, 31):               # hand 0-3 cm to the side, 8 cm up
+            tcp = obj + [dx, 0, 0.08]
+            env.tcp_pos = lambda i, t=tcp: t
+            env.target[0] = tcp
+            zs.append(expert_action(env, 0)[2])
+        self.assertLessEqual(np.abs(np.diff(zs)).max(), 0.6)   # old rule: jumps from -1 to 0 at 8 mm
+
     def test_continue_success_runs_full_episode_and_pays_bonus_once(self):
         from grasp.env import MAX_STEPS
         env = GraspBatch(4, seed=2, cfg={"continue_success": True})

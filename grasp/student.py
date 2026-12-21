@@ -27,6 +27,20 @@ class SpatialSoftmax(nn.Module):
         return torch.cat([ex, ey], -1)
 
 
+def random_shift(img, pad=4):
+    """Shift each image by up to `pad` pixels in x and y (edge pixels repeated), as in DrQ
+    (Kostrikov et al., 2020). Training-time augmentation: the student must not memorize where
+    things sit in the frame, which varies anyway with the randomized camera pose."""
+    B, C, H, W = img.shape
+    x = nn.functional.pad(img.float(), (pad, pad, pad, pad), mode="replicate")
+    ox = torch.randint(0, 2 * pad + 1, (B,))
+    oy = torch.randint(0, 2 * pad + 1, (B,))
+    rows = (oy[:, None] + torch.arange(H))[:, None, :, None].expand(B, C, H, W + 2 * pad)
+    x = x.gather(2, rows)
+    cols = (ox[:, None] + torch.arange(W))[:, None, None, :].expand(B, C, H, W)
+    return x.gather(3, cols).to(img.dtype)
+
+
 class Student(nn.Module):
     def __init__(self, channels=4, n_act=4, keypoints=32):
         super().__init__()
