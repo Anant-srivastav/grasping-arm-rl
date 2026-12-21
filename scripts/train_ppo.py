@@ -54,6 +54,10 @@ def main():
     ap.add_argument("--n-demos", type=int, default=200)
     ap.add_argument("--continue-success", action="store_true",
                     help="training envs keep going after success (evaluation unchanged)")
+    ap.add_argument("--min-lr", type=float, default=1e-5,
+                    help="floor of the KL-adaptive learning rate; fine-tuning at small std needs lower")
+    ap.add_argument("--finetune-lr", type=float, default=0.0,
+                    help="with --init: learning rate when the actor starts training (0 = keep --lr)")
     ap.add_argument("--critic-warmup", type=int, default=0,
                     help="iterations that train only the critic (use with --init)")
     a = ap.parse_args()
@@ -68,7 +72,7 @@ def main():
     cfg = json.loads(a.cfg)
 
     net = ActorCritic(OBS_DIM, N_ACT, init_std=a.init_std)
-    ppo = PPO(net, lr=a.lr, ent=a.ent)
+    ppo = PPO(net, lr=a.lr, ent=a.ent, min_lr=a.min_lr)
     it, steps, best = 0, 0, -1.0
     # A policy trained with a fixed normaliser (BC) breaks if its input scaling moves under it.
     freeze_norm = bool(a.init)
@@ -132,6 +136,12 @@ def main():
                 last_val = net.value(obs)
             t_coll = time.time() - t0
             fade = max(0.0, 1 - max(0, it - a.critic_warmup) / a.bc_decay_iters)
+            if a.init and a.finetune_lr and it == a.critic_warmup:
+                # The critic warmed up at --lr; a cloned actor's first steps at that rate undo the cloning
+                # before the KL-adaptive rate can come down.
+                ppo.lr = a.finetune_lr
+                for g in ppo.opt.param_groups:
+                    g["lr"] = ppo.lr
             st = ppo.update(B_obs, B_act, B_logp, B_val, B_rew, B_done, last_val,
                             train_actor=it >= a.critic_warmup, aux=aux, aux_coef=a.bc_coef * fade)
             # Update the normaliser only after the PPO step: changing it between acting and learning

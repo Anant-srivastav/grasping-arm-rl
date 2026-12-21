@@ -110,7 +110,21 @@ All on the fixed 500-episode test set. Collecting 400 demos takes about 10 s (98
 
 **What this already shows:** BC can match the scripted controller from about 200 demos, but **the same data gives 54-100% depending on the training seed**, while the validation losses are almost the same. Offline imitation error does not predict closed-loop success, because small mistakes take the arm to states the demos never visited. That is the problem DAgger solves (M4). The final comparison should use 5 BC seeds; BC is cheap.
 
-**BC then PPO** (`train_ppo --init runs/bc_200_s0/bc.pt --critic-warmup 10 --bc-coef 1.0`): works end to end, keeps 97% during critic warm-up, and raises training success from 60% to about 80%. Test success still swings (56-89% in a 60k-step check). **Open issue:** with exploration std 0.1 the KL stays at 0.02-0.03 even at the minimum learning rate, so fine-tuning steps are too big. Try a lower lr floor or a KL target scaled to the std in the real M3 runs.
+**BC then PPO** (`train_ppo --init runs/bc_200_s0/bc.pt --critic-warmup 10 --bc-coef 1.0`): works end to end, keeps 97% during critic warm-up, and raises training success from 60% to about 80%. Test success still swings (56-89% in a 60k-step check).
+
+**Step size fixed (branch `m3-compare`).** Two causes, tested with three 60-iteration runs from the same BC policy (validation success every 10 iterations; 98.5% before fine-tuning):
+
+| Setting | KL | Validation success after fine-tuning starts |
+|---|---|---|
+| lr floor 1e-5 (old) | 0.02-0.03 | 74, 85, 74, 67, 77% |
+| lr floor 1e-7 | ~0.01 (on target) | 73, 76, 77, 77, 75% |
+| lr floor 1e-7, actor starts at lr 1e-6 | ~0.01 | **99.5, 98, 90, 98, 96%** |
+
+Adam moves every weight by about the learning rate in a consistent direction, so at std 0.1 even 1e-5 shifted the action mean enough to exceed the KL target: the floor needed to go lower (`--min-lr`). But most of the damage came in the first actor iterations, at the critic's warm-up rate of 3e-4, before the adaptive rate came down. `--finetune-lr` starts the actor low.
+
+### Full comparison (runner ready)
+
+`scripts/compare_m3.py`: BC (200 demos, 5 seeds), PPO from scratch and BC+PPO (3 seeds each, 10M env steps, `--continue-success`, checkpoints picked on the validation seed), all tested on the 500 test episodes. It writes `runs/m3/summary.md` with a learning-curve table by env-step budget.
 
 ```bash
 uv run python -m scripts.collect_demos --episodes 400 --out demos/demos_400.npz
@@ -159,3 +173,4 @@ Repeat with `--seed 1` and `--seed 2`: the plan reports every method over 3 seed
 12. **Never choose a model with test episodes.** The per-iteration check used the first 100 of the 500 test episodes, so the "best" DAgger iteration scored 99.2%, while the last iteration, chosen blind, scored 96.2%. Checkpoints are now picked on a separate validation seed.
 13. **Check what the hardware can do before randomizing it.** Mass up to 200 g looked like a fair range, but the simulated gripper squeezed with 1 N per finger and dropped anything over about 120 g: the teacher fell to 28%, and a student would have learned from failures. Measuring squeeze force against stiffness picked a gripper that holds 750 g.
 14. **If return rises while success falls, read the reward.** A one-off success bonus that also ends the episode is worth less than a few seconds of a per-step shaping reward, so PPO learned to hover just short of success. Training-only episodes that continue past success removed the incentive.
+15. **Fine-tune at the rate you mean.** A cloned policy kept 98% while only the critic trained, then lost 25 points in 10 iterations, because the actor's first updates ran at the critic's learning rate. Starting the actor at 1e-6 kept it at 96-99%.

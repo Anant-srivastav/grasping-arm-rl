@@ -60,12 +60,12 @@ class ActorCritic(nn.Module):
 
 class PPO:
     def __init__(self, net, lr=3e-4, epochs=5, minibatches=4, clip=0.2, gamma=0.99, lam=0.95,
-                 ent=0.0, vcoef=1.0, max_grad=1.0, desired_kl=0.01):
+                 ent=0.0, vcoef=1.0, max_grad=1.0, desired_kl=0.01, min_lr=1e-5):
         self.net, self.lr = net, lr
         self.opt = torch.optim.Adam([p for n, p in net.named_parameters()], lr=lr)
         self.epochs, self.mb, self.clip = epochs, minibatches, clip
         self.gamma, self.lam, self.ent, self.vcoef = gamma, lam, ent, vcoef
-        self.max_grad, self.desired_kl = max_grad, desired_kl
+        self.max_grad, self.desired_kl, self.min_lr = max_grad, desired_kl, min_lr
 
     def advantages(self, rew, val, done, last_val):
         """GAE over tensors shaped [T, N]. done marks the step after which the episode ended."""
@@ -104,7 +104,7 @@ class PPO:
                     kl = (logp[idx] - new_logp).mean().abs()
                     if self.desired_kl and train_actor:
                         if kl > 2 * self.desired_kl:
-                            self.lr = max(1e-5, self.lr / 1.5)
+                            self.lr = max(self.min_lr, self.lr / 1.5)
                         elif kl < self.desired_kl / 2:
                             self.lr = min(1e-2, self.lr * 1.5)
                         for g in self.opt.param_groups:
