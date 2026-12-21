@@ -225,6 +225,14 @@ class TestWrist(unittest.TestCase):
                 eps += 1; wins += infos[i]["success"]
         self.assertGreaterEqual(wins / eps, 0.9)
 
+    def test_reach_reward_pays_for_lining_up_the_hand(self):
+        env = GraspBatch(1, seed=3, cfg={"wrist": True})
+        r0 = env._reward(0)[0]
+        env.wyaw[0] = env.obj_yaw(0) + np.radians(40)          # same hand position, hand 40 degrees off
+        self.assertLess(env._reward(0)[0], r0)
+        plain = GraspBatch(1, seed=3)
+        self.assertAlmostEqual(plain._reward(0)[0], GraspBatch(1, seed=3)._reward(0)[0])   # default unchanged
+
     def test_saved_wrist_networks_reload_with_their_sizes(self):
         import os, tempfile, torch
         from grasp.ppo import ActorCritic

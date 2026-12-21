@@ -65,7 +65,7 @@ PROPRIO_IDX = list(range(0, 18)) + list(range(28, 32))
 # hand yaw and the cube's yaw relative to the hand, folded into [-45, 45) degrees (a cube looks the
 # same every 90 degrees). Rotated cubes (cfg["yaw"]) near 45 degrees defeat a fixed top-down grasp.
 MAX_ROT = np.radians(10)
-WRIST_LIM = np.radians(60)
+WRIST_LIM = np.radians(50)   # the folded cube angle never needs more than 45
 
 
 def dims(cfg=None):
@@ -331,6 +331,8 @@ class GraspBatch:
         grasped = self.is_grasped(i)
         lift = obj[2] - self.z0[i]
         reach = 1 - np.tanh(10 * np.linalg.norm(tcp - obj))
+        if self.wrist and not grasped:   # wrist mode: reaching pays fully only with the hand lined up
+            reach *= 1 - 0.5 * abs(self.rel_yaw(i)) / (np.pi / 4)
         r = reach + 0.5 * grasped + (2.0 * min(max(lift, 0) / LIFT_HEIGHT, 1) if grasped else 0.0)
         self.hold[i] = self.hold[i] + 1 if (grasped and lift >= LIFT_HEIGHT) else 0
         success = self.hold[i] >= HOLD_STEPS
