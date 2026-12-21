@@ -4,7 +4,11 @@ A simulated Franka Panda arm learns to pick up objects in MuJoCo on a laptop CPU
 
 > **Built with an AI coding agent (Claude).** I chose the project and direct the work; the agent wrote most of the code.
 
-Plan and milestones: [PLAN.md](PLAN.md).
+Plan and milestones: [PLAN.md](PLAN.md). Draft write-up: [docs/REPORT.md](docs/REPORT.md); model card draft: [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
+
+| Scripted expert, randomized scenes | Camera student (DAgger) | PPO reward hack: never finishes the hold |
+|---|---|---|
+| ![](docs/expert_rand.gif) | ![](docs/student_clean.gif) | ![](docs/ppo_hover.gif) |
 
 ## Status: M0 done (environment + scripted grasp)
 
@@ -60,7 +64,7 @@ The DAgger script takes the same config: `--cfg '{"rand": true}'`.
 
 ### PPO teacher on randomized scenes: reward hacking found
 
-The first PPO run on randomized scenes (1.77M steps) learned to hover. Success ended the episode with +10 once, but holding the cube lifted pays up to 3.5 every step, so a policy earned more by holding it just under the 10 cm line until the 6 s limit. Training return rose from 132 to 349 while training success fell from 10% to 1-7%. The run was stopped; its best checkpoint (picked on the validation seed) scored **22.2% (18.8-26.0%)** on the 500 test episodes, with 76.6% timeouts.
+The first PPO run on randomized scenes (1.77M steps) learned to avoid succeeding. Success ended the episode with +10 once, but holding the cube lifted pays up to 3.5 every step, so a policy earned more by never completing the 1 s hold. It lifts the cube to 23-27 cm and dips it back under the 10 cm line just before the hold would count: the final checkpoint, on 20 scenes, held at most 14-17 steps (success needs 20), with 6-7 crossings of the line per episode, and every episode timed out ([video](docs/ppo_hover.gif)). Training return rose from 132 to 349 while training success fell from 10% to 1-7%. The run was stopped; its best checkpoint (picked on the validation seed) scored **22.2% (18.8-26.0%)** on the 500 test episodes, with 76.6% timeouts.
 
 Fix: `--continue-success` keeps training episodes going after success, so holding above the line keeps paying, and the +10 is paid once. Evaluation still ends at success, so test numbers stay comparable. Run: `runs/ppo_m2_cs_s0` (in progress).
 
@@ -172,5 +176,5 @@ Repeat with `--seed 1` and `--seed 2`: the plan reports every method over 3 seed
 11. **A tiny DAgger test proves the loop, not the method.** 24 episodes per iteration gave 0%; 160 teacher episodes gave 98%. Check data volume before suspecting the algorithm.
 12. **Never choose a model with test episodes.** The per-iteration check used the first 100 of the 500 test episodes, so the "best" DAgger iteration scored 99.2%, while the last iteration, chosen blind, scored 96.2%. Checkpoints are now picked on a separate validation seed.
 13. **Check what the hardware can do before randomizing it.** Mass up to 200 g looked like a fair range, but the simulated gripper squeezed with 1 N per finger and dropped anything over about 120 g: the teacher fell to 28%, and a student would have learned from failures. Measuring squeeze force against stiffness picked a gripper that holds 750 g.
-14. **If return rises while success falls, read the reward.** A one-off success bonus that also ends the episode is worth less than a few seconds of a per-step shaping reward, so PPO learned to hover just short of success. Training-only episodes that continue past success removed the incentive.
+14. **If return rises while success falls, read the reward.** A one-off success bonus that also ends the episode is worth less than a few seconds of a per-step shaping reward, so PPO learned to drop the cube back under the line just before the hold timer reached success. Training-only episodes that continue past success removed the incentive.
 15. **Fine-tune at the rate you mean.** A cloned policy kept 98% while only the critic trained, then lost 25 points in 10 iterations, because the actor's first updates ran at the critic's learning rate. Starting the actor at 1e-6 kept it at 96-99%.
