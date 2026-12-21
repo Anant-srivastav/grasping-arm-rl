@@ -11,7 +11,7 @@
 - **Which teacher matters more than how much data.** The same student, on the same randomized scenes, scored 72.8%, 98.2% or 99.4% depending only on the teacher; a second seed gave 86.8% for the smooth scripted teacher and 99.0% for the PPO teacher (3.5).
 - **PPO hacked its reward** on randomized scenes (22.2% test success while return rose); a training-only change fixed it, and the fixed PPO teacher scores **100%** (3.4).
 - **Demos vs RL** (plain task): PPO from scratch reaches 100% on validation within 1M env steps (99.6% pooled on test); BC from 200 demos uses about 20-90x fewer steps but one seed in five lands near 68% (91.5% pooled); BC+PPO lifts that seed to 99.4% almost immediately and pools to 99.8% (3.2).
-- BC vs DAgger under camera noise over 3 seeds (3.3) is still running.
+- **BC vs DAgger on fixed scenes** ties at 97-99% over 3 seeds, with or without camera noise (3.3); the difference only appears once scenes vary.
 
 ## 1. Question
 
@@ -85,7 +85,15 @@ DAgger from the scripted teacher into the RGB-D student (seed 0, clean camera, 8
 
 One DAgger round took the student from 83% to 98%. The student uses the image: the same network given blank images has a clearly higher held-out error (0.039 vs 0.027).
 
-**BC vs DAgger with a noisy camera — pending.** Same data budget, clean and noisy camera (1 cm depth jitter, 5% dead depth pixels, RGB grain), and clean-trained models re-tested on the noisy camera, 3 seeds. Runner: `scripts/compare_noise.py`.
+**BC vs DAgger with a noisy camera (fixed scenes, 3 seeds, equal data).** Runner: `scripts/compare_noise.py`.
+
+| Training camera → test camera | BC (per seed) | DAgger (per seed) |
+|---|---|---|
+| clean → clean | 97.7% (97.2, 98.6, 97.2) | 97.4% (99.2, 99.6, 93.4) |
+| noisy → noisy | 98.9% (99.4, 99.8, 97.6) | 98.0% (99.0, 99.4, 95.6) |
+| clean → noisy (never trained on noise) | 98.3% (98.2, 99.2, 97.4) | 97.7% (99.2, 99.6, 94.4) |
+
+On fixed scenes the two methods tie (seed spread exceeds the gap) and camera noise costs nothing, even to models never trained on it. On randomized scenes (3.5) the same noise cost 5-24 points. The scene variation, not the noise alone, is what makes DAgger and noise training matter.
 
 ![BC vs DAgger, clean and noisy camera](fig/noise_cmp.png)
 
@@ -170,7 +178,7 @@ The README lists 17, each from a real bug or result. The ones that matter beyond
 - **Trained on cubes only.** Cylinders, unseen sizes and shoves are tested (3.6), not trained; yaw (rotated objects) is not done.
 - **Few seeds** for the camera-student results: one for the fixed-scene result (3.3), two per teacher for the randomized-scene comparison (3.5), one for the held-out tests (3.6). The noisy-camera comparison on fixed scenes adds 3 seeds.
 - **Noise training.** The noisy-camera numbers in the 3.5 table are for students that never saw noise. Trained on the noisy camera, the smooth-scripted student traded clean for noisy (98.2% → 90.6% clean, 74.0% → 95.0% noisy), while the PPO-taught student lost nothing (99.6% clean, 98.6% noisy). One seed each.
-- **Easy camera setting.** One cube, fixed camera, no clutter: plain BC from images already works here. DAgger's advantage has to be shown where BC breaks (noise, randomization, fewer demos).
+- **Easy camera setting for the BC-vs-DAgger comparison.** On fixed scenes BC matches DAgger at equal data, with or without noise (3.3); DAgger vs BC has not been compared on randomized scenes.
 - **CPU budget.** Runs are short by RL standards (10-20M steps), so PPO-from-scratch results show what is reachable on a laptop, not the method's limit.
 
 ## 6. Reproduce

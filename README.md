@@ -170,9 +170,17 @@ All failures in every row are timeouts: noise makes a student unsure on the appr
 
 With the PPO teacher, training on the noisy camera is free. A 50/50 clean/noisy mix (`--noise-mix 0.5`, `runs/dagger_m2_ppo_mix_s0`) is training to see whether a mix also helps the scripted case's trade-off.
 
-### Noisy-camera comparison (built, not yet run)
+### Noisy-camera comparison on fixed scenes: BC is enough here
 
-`scripts/compare_noise.py` compares plain BC with DAgger at equal data (BC is the same loop with the teacher always driving), with a clean camera, a noisy one (1 cm depth jitter, 5% dead depth pixels, RGB grain), and clean-trained models tested on the noisy camera. A tiny dry run passed through every cell. The full grid is 12 trainings + 6 re-tests over 3 seeds, about 7-8 hours of CPU.
+`scripts/compare_noise.py` (`runs/cmp`, main branch): plain BC vs DAgger at equal data (BC is the same loop with the teacher always driving), fixed scenes (one 4 cm red cube, fixed camera), 3 seeds, 500 test episodes per seed.
+
+| Training camera → test camera | BC (per seed) | DAgger (per seed) |
+|---|---|---|
+| clean → clean | 97.7% (97.2, 98.6, 97.2) | 97.4% (99.2, 99.6, 93.4) |
+| noisy → noisy | 98.9% (99.4, 99.8, 97.6) | 98.0% (99.0, 99.4, 95.6) |
+| clean → noisy (never trained on noise) | 98.3% (98.2, 99.2, 97.4) | 97.7% (99.2, 99.6, 94.4) |
+
+**A null result, and a useful one.** On fixed scenes BC matches DAgger at equal data (every cell 97-99%, mean; the seed spread is larger than the method gap), and camera noise costs nothing, even untrained. On randomized scenes the same noise cost the students 5-24 points (above). So the case for DAgger and for noise training only shows up once the scene varies; this setting was too easy to separate the methods, as the report's limits already warned.
 
 ### Setup notes
 
