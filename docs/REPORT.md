@@ -1,8 +1,8 @@
 # Learning to grasp on a laptop CPU: demonstrations, RL and a camera student
 
-*Draft report (M5). Numbers marked **pending** come from runs still in progress; `scripts/make_figures.py` rebuilds every figure from the run logs.*
+*Test results behind these numbers are saved in [docs/results/](results/README.md); `scripts/make_figures.py` rebuilds every figure from the run logs.*
 
-> **Built with an AI coding agent (Claude).** I chose the project, set the questions and direct the work; the agent wrote most of the code and ran the experiments. Every number below comes from a script and seed in this repository.
+> **Built with an AI coding agent (Claude).** I chose the project, set the questions and direct the work; the agent wrote most of the code and ran the experiments. The experiments run from scripts and fixed seeds in this repository.
 
 ## Summary
 
@@ -11,7 +11,8 @@
 - **Which teacher matters more than how much data.** The same student, on the same randomized scenes, scored 72.8%, 98.2% or 99.4% depending only on the teacher; a second seed gave 86.8% for the smooth scripted teacher and 99.0% for the PPO teacher (3.5).
 - **PPO hacked its reward** on randomized scenes (22.2% test success while return rose); a training-only change fixed it, and the fixed PPO teacher scores **100%** (3.4).
 - **Demos vs RL** (plain task): PPO from scratch reaches 100% on validation within 1M env steps (99.6% pooled on test); BC from 200 demos uses about 20-90x fewer steps but one seed in five lands near 68% (91.5% pooled); BC+PPO lifts that seed to 99.4% almost immediately and pools to 99.8% (3.2).
-- **BC vs DAgger on fixed scenes** ties at 97-99% over 3 seeds, with or without camera noise (3.3); the difference only appears once scenes vary.
+- **BC vs DAgger on fixed scenes** ties at 97-99% over 3 seeds, with or without camera noise (3.3). On randomized scenes they still tie on a clean camera (99.4% each), but DAgger keeps 94.0% under unseen camera noise against BC's 87.0% (3.5, one seed).
+- **Rotated cubes:** a teacher with a turning wrist scores 99.6%. Its camera student failed (38.0%) because of a bug in the training loss, since fixed but not retrained (3.7).
 
 ## 1. Question
 
@@ -93,7 +94,7 @@ One DAgger round took the student from 83% to 98%. The student uses the image: t
 | noisy → noisy | 98.9% (99.4, 99.8, 97.6) | 98.0% (99.0, 99.4, 95.6) |
 | clean → noisy (never trained on noise) | 98.3% (98.2, 99.2, 97.4) | 97.7% (99.2, 99.6, 94.4) |
 
-On fixed scenes the two methods tie (seed spread exceeds the gap) and camera noise costs nothing, even to models never trained on it. On randomized scenes (3.5) the same noise cost 5-24 points. The scene variation, not the noise alone, is what makes DAgger and noise training matter.
+On fixed scenes the two methods tie (seed spread exceeds the gap) and camera noise costs nothing, even to models never trained on it. On randomized scenes (3.5) the same noise cost 5-24 points. So noise training only matters once the scene varies; for BC vs DAgger there, see 3.5.
 
 ![BC vs DAgger, clean and noisy camera](fig/noise_cmp.png)
 
@@ -127,7 +128,9 @@ The same DAgger student (10 iterations, 200 teacher episodes then 60 per iterati
 
 ![Three teachers: validation per iteration, test clean vs noisy](fig/teachers.png)
 
-**Training with the noisy camera** (seed 0): the PPO-taught student reaches 99.6% clean and 98.6% noisy, closing the noise gap at no clean cost. Training on a 50/50 mix of clean and noisy images did slightly better still: **100% clean, 99.6% noisy**, the best student in the project. The smooth-scripted student trained the same way gets 95.0% noisy but drops to 90.6% clean.
+**Training with the noisy camera** (seed 0): the PPO-taught student reaches 99.6% clean and 98.6% noisy, closing the noise gap at no clean cost. Training on a 50/50 mix of clean and noisy images did slightly better still: **100% clean, 99.6% noisy**, the best student in the project. The smooth-scripted student trained on noisy images gets 95.0% noisy but drops to 90.6% clean, and the 50/50 mix does not help it (88.8% noisy; clean alone not tested).
+
+**BC vs DAgger on randomized scenes** (PPO teacher, same number of episodes, clean training camera, seed 0). Clean camera: 99.4% each. Unseen noise: BC 87.0% (83.8-89.7%), DAgger 94.0% (91.6-95.8%). BC also trained less steadily: its validation fell from 97% to 75% between two iterations, while DAgger's stayed at 96-99% from the fourth on. One seed each.
 
 ![The PPO-taught camera student on four randomized scenes in a row, not selected](student_ppo_rand.gif)
 
@@ -160,9 +163,28 @@ Tested only, never trained on: upright cylinders, cubes smaller (2.5-3 cm) and l
 
 The teachers barely notice new shapes and sizes; the camera students lose 2-15 points, and the PPO-taught student less than the scripted-taught one. Shoves on the table are the real weakness, and it begins with the PPO teacher (91.8% vs the scripted teacher's 99.8%): in its failures the gripper stays closed about twice as long, consistent with closing where the cube was and never retrying, a recovery it had no reason to learn when the cube never moved on its own. Its student loses more (79.4%). Fine-tuning the PPO teacher with random shoves made it worse (77.0% on table shoves and 93.8% on plain scenes at the end of 5M steps), with the adaptive learning rate climbing much as in the BC fine-tuning of 3.2. PPO trained from scratch with shoves in half its training episodes does fix it: its final checkpoint scores 98.0% on table shoves and 98.8% held, with 100% on plain scenes and 99-100% on the new shapes and sizes. Its validation-selected checkpoint did not (93.0%): validation, with mostly mild shoves, saturated at 100% by 0.92M steps and kept that early checkpoint. The 98.0% is the last checkpoint, tested after the selected one failed, so it is a single-run result; a validation set built from the hard case is the proper fix.
 
+**A student from that teacher is a trade, not a fix.** Trained with shoves in half the episodes and the noisy camera, it scores 86.0% (82.7-88.8%) on table shoves, up from 79.4%, and 98.4% on plain scenes with either camera. But it drops to 85.8% on held shoves, 84.2% on small cubes, 96.0% on large ones and 73.4% (69.4-77.1%) on cylinders, from 90.2%, 94.0%, 98.4% and 93.2%. Its teacher handles all of these (98.8-100%), so the loss is in the distillation. The two students also differ in training camera, so the drop cannot be pinned on the shoves alone.
+
+### 3.7 Rotated cubes and a turning wrist
+
+Cubes turned by up to 45 degrees either way. Without a wrist the jaws square up most cubes as they close, but not near 45 degrees. A 5th action that turns the hand fixes that:
+
+| Teacher, 500 test episodes, rotated cubes | Overall | Cubes turned 36-45° |
+|---|---|---|
+| Scripted teacher, no wrist | 96.2% (94.1-97.6%) | 81.6% |
+| PPO teacher, no wrist | 93.8% (91.3-95.6%) | 74.8% |
+| Scripted teacher, wrist | 99.8% (98.9-100%) | 99.0% |
+| PPO teacher, wrist, first version, final checkpoint | 96.0% (93.9-97.4%) | 98.1% |
+| PPO teacher, wrist, second version, final checkpoint | 98.0% (96.4-98.9%) | 96.2% |
+| **PPO teacher, wrist, second version, picked on validation** | 99.6% (98.6-99.9%) | 99.0% |
+
+The first PPO teacher with a wrist swung the hand straight to its limit even for barely turned cubes and stalled there (96.0% at its final checkpoint), because the reward never paid for lining up. Scaling the reaching reward by hand alignment, and a 50 degree limit instead of 60, fixed most of it. The no-wrist PPO teacher never trained on rotated cubes, so its row mixes no wrist with no practice.
+
+**The wrist camera student failed because of a bug.** It scored 38.0% (33.9-42.3%) clean and 29.2% (25.4-33.3%) noisy; the last iteration 21.4% and 23.8%. The best no-wrist student, never trained on rotated cubes, scores 91.4% (88.6-93.6%) on the same test. The imitation loss skipped the new 5th output, so the student never learned to turn: that output's saved weights are bit-identical to their random start. The loss is fixed and tested, but the student has not been retrained, so whether a camera student can use the wrist is still open.
+
 ## 4. Lessons
 
-The README lists 17, each from a real bug or result. The ones that matter beyond this project:
+The README lists 18, each from a real bug or result. The ones that matter beyond this project:
 
 1. **Offline error does not predict closed-loop success** (3.1). Report closed-loop success over several seeds.
 2. **Never choose a checkpoint with test episodes.** An early DAgger run picked its "best" iteration on part of the test set (99.2%); the last iteration, chosen blind, scored 96.2%.
@@ -171,20 +193,21 @@ The README lists 17, each from a real bug or result. The ones that matter beyond
 5. **A teacher must be imitable, not just correct** (3.5). A 100%-successful teacher whose decisions hinge on details the student cannot see caps the student; the error looked like overfitting until it was split by action and phase.
 6. **A validation set that saturates cannot choose a checkpoint** (3.6). At 100%, the first checkpoint to get there wins, however much later training improves on the hard cases; validate on the condition you care about.
 7. **A tiny run proves the loop, not the method.** DAgger with 24 episodes per iteration gave 0%; with 160 teacher episodes the student reached 98%.
+8. **When you add an output, check that the loss sees it** (3.7). Training loss fell normally while one output was never trained; only the closed-loop score showed it.
 
 ## 5. Limits (read before quoting any number)
 
 - **Simulation only.** No real robot. The gripper was made 20x stiffer than Menagerie's model to hold realistic weights; that matches the real hand's force range, but contact physics in MuJoCo are still an approximation.
-- **Trained on cubes only.** Cylinders, unseen sizes and shoves are tested (3.6), not trained; yaw (rotated objects) is not done.
-- **Few seeds** for the camera-student results: one for the fixed-scene result (3.3), two per teacher for the randomized-scene comparison (3.5), one for the held-out tests (3.6). The noisy-camera comparison on fixed scenes adds 3 seeds.
+- **Trained on cubes only.** Cylinders and unseen sizes are tested (3.6), not trained. Rotated cubes are solved for the teacher only; the wrist camera student needs retraining (3.7).
+- **Few seeds** for the camera-student results: one for the fixed-scene result (3.3), two per teacher for the randomized-scene comparison (3.5), one for the held-out tests (3.6), for BC vs DAgger on randomized scenes (3.5) and for the wrist (3.7). The noisy-camera comparison on fixed scenes adds 3 seeds.
 - **Noise training.** The noisy-camera numbers in the 3.5 table are for students that never saw noise. Trained on the noisy camera, the smooth-scripted student traded clean for noisy (98.2% → 90.6% clean, 74.0% → 95.0% noisy), while the PPO-taught student lost nothing (99.6% clean, 98.6% noisy). One seed each.
-- **Easy camera setting for the BC-vs-DAgger comparison.** On fixed scenes BC matches DAgger at equal data, with or without noise (3.3); DAgger vs BC has not been compared on randomized scenes.
+- **BC vs DAgger is only partly settled.** Three seeds on fixed scenes show a tie (3.3); the gap under noise on randomized scenes (3.5) rests on one seed.
 - **CPU budget.** Runs are short by RL standards (10-20M steps), so PPO-from-scratch results show what is reachable on a laptop, not the method's limit.
 
 ## 6. Reproduce
 
 ```bash
-uv run python -m unittest discover -s tests                 # 26 tests
+uv run python -m unittest discover -s tests                 # 42 tests
 uv run python -m scripts.eval_policy scripted               # scripted baseline
 uv run python -m scripts.compare_m3                         # demos vs RL (many hours)
 uv run python -m scripts.compare_noise                      # BC vs DAgger, noisy camera
@@ -193,5 +216,7 @@ uv run python -m scripts.train_dagger --run runs/dagger_m2_ppo_s0 --iters 10 --e
     --eps-per-iter 60 --teacher runs/ppo_m2_cs_s0/best.pt --cfg '{"rand": true}'
 uv run python -m scripts.eval_student runs/dagger_m2_ppo_s0/best.pt --cfg '{"rand": true}' \
     --noise '{"depth": 0.01, "dropout": 0.05, "rgb": 8.0}'   # student under camera noise
+uv run python -m scripts.eval_teachers                      # teachers on held-out scenes, by cube angle
+uv run python -m scripts.collect_results                    # gather runs/ into docs/results/tests.json
 uv run --with matplotlib python -m scripts.make_figures --m4 runs   # figures from the run logs
 ```

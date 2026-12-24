@@ -43,7 +43,7 @@ A small convolutional policy that picks up a cube with a simulated Franka Panda 
 | Same recipe, noisy camera only | 99.6% (98.6-99.9%) | 98.6% (97.1-99.3%) |
 | Clean-only student taught by a scripted controller | 98.2% (96.6-99.1%) | 74.0% (70.0-77.7%) |
 
-Noisy camera: 1 cm Gaussian depth jitter, 5% dead depth pixels, RGB grain (σ = 8 of 255). The clean-only version was also tested on held-out conditions it never trained on (cylinders 93.2%, 2.5-3 cm cubes 94.0%, 5-6 cm cubes 98.4%, a shove on the table 79.4%); this checkpoint has not been, yet.
+Noisy camera: 1 cm Gaussian depth jitter, 5% dead depth pixels, RGB grain (σ = 8 of 255). The clean-only version was also tested on held-out conditions it never trained on (cylinders 93.2%, 2.5-3 cm cubes 94.0%, 5-6 cm cubes 98.4%, a shove on the table 79.4%); this checkpoint has not been tested on those. On cubes turned by up to 45 degrees, also never trained on, this checkpoint scores 91.4% (88.6-93.6%) with a clean camera.
 
 ## Intended use
 
@@ -54,7 +54,8 @@ Research and teaching: a small, reproducible example of teacher-student distilla
 - **Simulation only**, never run on a real robot. It is not safe to deploy on hardware.
 - **One object, one table:** cubes only, one at a time, no clutter, camera pose moved only slightly. It will fail on other objects, scenes or camera placements.
 - **One seed for this recipe.** The clean-only recipe was run on two seeds (99.4% and 99.0% clean).
-- **Weak against shoves:** a cube pushed on the table before the grasp is a known failure of its PPO teacher; a teacher trained with shoves fixes that and a student from it is training.
+- **Weak against shoves:** a cube pushed on the table before the grasp is a known failure of its PPO teacher; a student from a shove-trained teacher does better there (86.0% against 79.4%) but worse on cylinders and small cubes, so it is not a replacement.
+- **Cubes turned close to 45 degrees** are harder: this policy cannot turn its wrist.
 
 ## How to reproduce
 

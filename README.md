@@ -1,12 +1,14 @@
-# Grasping arm RL (work in progress)
+# Grasping arm RL
 
 A simulated Franka Panda arm learns to pick up objects in MuJoCo on a laptop CPU. The project compares learning from demonstrations with reinforcement learning, then distils a camera-only student from a privileged teacher. It follows on from [go1-locomotion-rl](https://github.com/Anant-srivastav/go1-locomotion-rl).
 
 > **Built with an AI coding agent (Claude).** I chose the project and direct the work; the agent wrote most of the code.
 
-Plan and milestones: [PLAN.md](PLAN.md). Draft write-up: [docs/REPORT.md](docs/REPORT.md); model card draft: [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
+Plan and milestones: [PLAN.md](PLAN.md). Write-up: [docs/REPORT.md](docs/REPORT.md); model card draft: [docs/MODEL_CARD.md](docs/MODEL_CARD.md). Every saved test result: [docs/results/](docs/results/README.md).
 
-**Results so far:** on randomized scenes, a camera-only student taught by a PPO teacher picks up the cube in **99.4%** of 500 test episodes (teacher: 100%), and **94.0%** with a noisy camera it never trained on. The same student taught by a hand-written controller scored 72.8% at first; [report, section 3.5](docs/REPORT.md#35-camera-student-on-randomized-scenes-the-teacher-decides).
+**Status:** all milestones are done except one retraining. The camera student with a turning wrist failed because of a bug in its training loss, now fixed but not retrained ([below](#rotated-cubes-and-a-turning-wrist)).
+
+**Main result:** on randomized scenes, a camera-only student taught by a PPO teacher picks up the cube in **99.4%** of 500 test episodes (teacher: 100%), and **94.0%** with a noisy camera it never trained on. Trained on half clean, half noisy images it reaches **100%** and **99.6%**. The same student taught by a hand-written controller scored 72.8% at first; [report, section 3.5](docs/REPORT.md#35-camera-student-on-randomized-scenes-the-teacher-decides).
 
 ![Three teachers](docs/fig/teachers.png)
 
@@ -24,7 +26,7 @@ Plan and milestones: [PLAN.md](PLAN.md). Draft write-up: [docs/REPORT.md](docs/R
 | Simulation speed | ~2,400 control steps/s, one process | same smoke command |
 | 64x64 depth camera | ~500-570 frames/s | `uv run python -m scripts.smoke` |
 
-Success means the cube is 10 cm above its start, between the fingertips with the gripper closed on it, for 1 s. The test suite (26 tests, `uv run python -m unittest discover -s tests`) includes "random actions never count as success".
+Success means the cube is 10 cm above its start, between the fingertips with the gripper closed on it, for 1 s. The test suite (42 tests, `uv run python -m unittest discover -s tests`) includes "random actions never count as success".
 
 ## M2: domain randomization (done)
 
@@ -79,7 +81,7 @@ The teacher's approach rule was the cause: within 8 mm of the cube horizontally 
 | Original (8 mm switch) | 0.184-0.219 |
 | **Smooth approach** | **0.122-0.136** |
 
-Rerun with the smooth teacher: `runs/dagger_m2_smooth_s0` (in progress).
+Rerun with the smooth teacher (`runs/dagger_m2_smooth_s0`): **98.2% (96.6-99.1%)**, up from 72.8%.
 
 ### PPO teacher on randomized scenes: reward hacking found
 
@@ -111,7 +113,34 @@ None of these were seen in training. They are opt-in test conditions (`cfg["rand
 
 **But checkpoint selection failed here, and how this number was chosen matters.** Validation used the training shoves (half the episodes, mostly mild), reached 100% at 0.92M steps, and stayed at 98-100% for most of the run, so the "best" checkpoint was that early one and was never replaced. It scored only 93.0% on table shoves (95.6% held). I then tested the final checkpoint, which is the rule the earlier DAgger runs used when selection was not trusted; but it was tested after seeing the selected one fail, so treat 98.0% as one run's last-checkpoint result, not a selected one. The fix for future runs is a validation set that contains the hard case (strong table shoves every episode), so it does not saturate.
 
-## M4: camera student with DAgger (done on fixed and randomized scenes, 2 seeds; noise training running)
+### Rotated cubes and a turning wrist
+
+So far every cube was square to the gripper. `cfg["yaw"]` turns each one by up to 45 degrees either way. Without a wrist the closing jaws square up most cubes by themselves, until the turn gets close to 45 degrees. `cfg["wrist"]` adds a 5th action that turns the hand (up to 10 degrees per step). The teacher also sees the cube's angle relative to the hand; the student sees only its own hand angle.
+
+| 500 test episodes, rotated cubes | Overall | 0-9° | 9-18° | 18-27° | 27-36° | 36-45° |
+|---|---|---|---|---|---|---|
+| Scripted teacher, no wrist | 96.2% (94.1-97.6%) | 100% | 100% | 100% | 100% | 81.6% |
+| PPO teacher, no wrist | 93.8% (91.3-95.6%) | 100% | 100% | 100% | 97.1% | 74.8% |
+| Scripted teacher, wrist | 99.8% (98.9-100%) | 100% | 100% | 100% | 100% | 99.0% |
+| PPO teacher, wrist, first version, final checkpoint | 96.0% (93.9-97.4%) | 97.6% | 91.4% | 95.0% | 98.1% | 98.1% |
+| PPO teacher, wrist, second version, final checkpoint | 98.0% (96.4-98.9%) | 97.7% | 97.0% | 100% | 99.1% | 96.2% |
+| **PPO teacher, wrist, second version, picked on validation** | 99.6% (98.6-99.9%) | 100% | 99.0% | 100% | 100% | 99.0% |
+
+- **The first wrist teacher (`runs/ppo_m2_wrist_s0`) fixed the hard angles but stalled on the easy ones.** Traces of failed episodes showed it swinging the hand straight to the 60 degree limit, even for a cube turned 6 degrees, and sticking there. The reward never paid for lining up. The second (`runs/ppo_m2_wrist2_s0`) scales the reaching reward by how well the hand is lined up and limits the wrist to 50 degrees.
+- **Its checkpoint picked on validation scores 99.6%; the final one 98.0%.** The student below was taught by the final one, a rule fixed before testing.
+- The no-wrist PPO teacher never trained on rotated cubes, so its row mixes two differences: no wrist, and no practice.
+
+**The wrist camera student failed, and it was a bug, not a finding.** `runs/dagger_m2_wrist_mix_s0` (10 iterations, 61,504 frames, half clean and half noisy images):
+
+| Camera student, rotated cubes | Clean camera | Noisy camera |
+|---|---|---|
+| With the wrist, checkpoint picked on validation | **38.0% (33.9-42.3%)** | 29.2% (25.4-33.3%) |
+| With the wrist, last iteration | 21.4% (18.0-25.2%) | 23.8% (20.3-27.7%) |
+| Without a wrist, never trained on rotated cubes (`runs/dagger_m2_ppo_mix_s0`) | **91.4% (88.6-93.6%)** | not tested |
+
+The imitation loss compared the three movement outputs and the gripper, and skipped the new 5th one. The student's turn output was never trained: its weights in the saved network are bit-identical to their random starting values, so the wrist turned at random while everything else tried to compensate. The loss now covers every output, a test checks that each one gets a gradient, and 4-action students are unaffected (same loss, checked). **These numbers therefore say nothing about whether a wrist student can work.** That needs a retraining (about 4-5 hours), which has not been run. For now the no-wrist student is the one to use on rotated cubes.
+
+## M4: camera student with DAgger (done on fixed and randomized scenes)
 
 **Result (seed 0, clean camera, 8 iterations, 25k labelled frames):** the camera student matches its privileged teacher.
 
@@ -169,7 +198,31 @@ All failures in every row are timeouts: noise makes a student unsure on the appr
 | **PPO teacher** | **noisy** | **99.6%** | **98.6%** |
 | **PPO teacher** | **50/50 clean and noisy** | **100% (99.2-100%)** | **99.6% (98.6-99.9%)** |
 
-With the PPO teacher, training on the noisy camera is free. A 50/50 clean/noisy mix (`--noise-mix 0.5`, `runs/dagger_m2_ppo_mix_s0`) is the best student so far: 100% clean and 99.6% noisy. The same mix with the smooth scripted teacher is training, to see whether a mix removes that teacher's trade-off.
+With the PPO teacher, training on the noisy camera is free. A 50/50 clean/noisy mix (`--noise-mix 0.5`, `runs/dagger_m2_ppo_mix_s0`) is the best student: 100% clean and 99.6% noisy.
+
+**The mix does not rescue the smooth scripted teacher** (`runs/dagger_m2_smooth_mix_s0`): 88.8% (85.7-91.3%) on the noisy camera, below the 95.0% from noisy-only training, and 87.2% (84.0-89.8%) when half the test scenes use each camera. Validation peaked at 85% and fell back to 76%, the same pattern as this teacher's other students. It was not tested on the clean camera alone.
+
+### BC vs DAgger on randomized scenes: the gap appears under noise
+
+Same PPO teacher, same number of episodes, clean training camera, seed 0. BC is the same loop with the teacher always driving (`--beta-decay 1.0`, `runs/bc_m2_ppo_s0`).
+
+| Method | Frames | Clean camera | Noisy camera, never trained on | Validation per iteration |
+|---|---|---|---|---|
+| BC | 29,304 | 99.4% (98.3-99.8%) | **87.0% (83.8-89.7%)** | 3, 3, 69, 90, 70, 94, 95, 97, 75, 95% |
+| DAgger | 30,104 | 99.4% (98.3-99.8%) | **94.0% (91.6-95.8%)** | 3, 58, 93, 96, 97, 98, 99, 99, 99, 99% |
+
+On the clean camera they tie, even with varied scenes. DAgger keeps 7 points more when the camera turns noisy, and it trains more steadily: BC's validation fell from 97% to 75% between two iterations, so its result depends on picking a good checkpoint. One seed each, so this is a lead, not a settled result.
+
+### Student from the shove-trained teacher: a trade, not a fix
+
+DAgger from the shove-trained PPO teacher (`runs/ppo_m2_shovefs_s0/latest.pt`), with shoves in half the training episodes and the noisy camera in every frame (`runs/dagger_m2_shoveppo_noisy_s0`). Tested on a clean camera except where noted:
+
+| Student, 500 test episodes | Plain | Plain, noisy camera | Table shove | Held shove | Cylinders | 2.5-3 cm | 5-6 cm |
+|---|---|---|---|---|---|---|---|
+| From the original PPO teacher | 99.4% | 94.0% | 79.4% (75.6-82.7%) | 90.2% (87.3-92.5%) | 93.2% (90.6-95.1%) | 94.0% (91.6-95.8%) | 98.4% (96.9-99.2%) |
+| From the shove-trained teacher | 98.4% (96.9-99.2%) | 98.4% (96.9-99.2%) | **86.0% (82.7-88.8%)** | 85.8% (82.5-88.6%) | **73.4% (69.4-77.1%)** | 84.2% (80.7-87.1%) | 96.0% (93.9-97.4%) |
+
+Table shoves improved by about 7 points, but the student got worse at new shapes and sizes, most of all cylinders (down 20 points, with 10.8% of them knocked out of reach). Its teacher scores 98.0% on table shoves and 99.4% on cylinders, so the loss is in the distillation, not the teacher. The two students also differ in training camera (clean vs noisy), so the drop cannot be pinned on the shoves alone. One seed.
 
 ### Noisy-camera comparison on fixed scenes: BC is enough here
 
@@ -295,3 +348,4 @@ uv run python -m scripts.eval_policy runs/ppo_s0/best.pt --out runs/ppo_s0/test.
 15. **Fine-tune at the rate you mean.** A cloned policy kept 98% while only the critic trained, then lost 25 points in 10 iterations, because the actor's first updates ran at the critic's learning rate. Starting the actor at 1e-6 kept it at 96-99%.
 16. **A teacher must be imitable, not just correct.** The scripted teacher was 100% successful but switched direction at an 8 mm threshold the camera student could not perceive. The student's error looked like overfitting; splitting it by action and phase found the real cause.
 17. **A validation set that saturates cannot choose a checkpoint.** The shove-trained PPO teacher hit 100% on its (mostly mild) validation shoves at 0.92M steps, so that early checkpoint was kept; it scored 93.0% on hard table shoves, the final one 98.0%. Validate on the hard case.
+18. **When you add an output, check that the loss sees it.** The wrist student's 5th action was missing from the imitation loss. Training loss fell normally and only the closed-loop score (38%) showed something was wrong. A one-line test that every output gets a gradient would have caught it before a 4-hour run.

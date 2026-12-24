@@ -233,6 +233,19 @@ class TestWrist(unittest.TestCase):
         plain = GraspBatch(1, seed=3)
         self.assertAlmostEqual(plain._reward(0)[0], GraspBatch(1, seed=3)._reward(0)[0])   # default unchanged
 
+    def test_imitation_loss_trains_every_output(self):
+        """The first wrist student never learned to turn: the loss skipped the 5th action."""
+        import torch
+        from grasp.bc import bc_loss
+        for n in (4, 5):
+            pred = torch.zeros(6, n, requires_grad=True)
+            bc_loss(pred, torch.full((6, n), 0.5)).backward()
+            self.assertTrue((pred.grad.abs().sum(0) > 0).all(), n)
+        p, t = torch.randn(6, 4), torch.randn(6, 4)          # 4 actions: same value as before the fix
+        old = ((p[:, :3] - t[:, :3]) ** 2).mean() + 0.1 * torch.nn.functional.binary_cross_entropy_with_logits(
+            p[:, 3], (t[:, 3] > 0).float())
+        self.assertEqual(bc_loss(p, t).item(), old.item())
+
     def test_saved_wrist_networks_reload_with_their_sizes(self):
         import os, tempfile, torch
         from grasp.ppo import ActorCritic
