@@ -2465,6 +2465,19 @@
   "seed": 2,
   "bc_val_loss": 0.0393977053463459
  },
+ "runs/m3/bc_s2/validation.json": {
+  "success": 0.662,
+  "ci95": [
+   0.6194419387868491,
+   0.7020876848091384
+  ],
+  "episodes": 500,
+  "lost": 0.0,
+  "timeout": 0.338,
+  "mean_len": 75.824,
+  "policy": "runs/m3/bc_s2/bc.pt",
+  "seed": "54321 (validation episodes)"
+ },
  "runs/m3/bc_s3/test.json": {
   "success": 0.972,
   "ci95": [
