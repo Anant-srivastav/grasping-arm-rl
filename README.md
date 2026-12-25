@@ -4,7 +4,7 @@ A simulated Franka Panda arm learns to pick up objects in MuJoCo on a laptop CPU
 
 > **Built with an AI coding agent (Claude).** I chose the project and direct the work; the agent wrote most of the code.
 
-Plan and milestones: [PLAN.md](PLAN.md). Write-up: [docs/REPORT.md](docs/REPORT.md); model card draft: [docs/MODEL_CARD.md](docs/MODEL_CARD.md). Every saved test result: [docs/results/](docs/results/README.md).
+Plan and milestones: [PLAN.md](PLAN.md). Write-up: [docs/REPORT.md](docs/REPORT.md); model on Hugging Face: [grasping-arm-camera-student](https://huggingface.co/ANANT786/grasping-arm-camera-student) ([model card](docs/MODEL_CARD.md)). Every saved test result: [docs/results/](docs/results/README.md).
 
 **Status:** finished. One thing did not work: a camera student with a turning wrist, even after a loss bug was fixed and it was retrained with two different teachers ([below](#rotated-cubes-and-a-turning-wrist)).
 
