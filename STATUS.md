@@ -19,7 +19,6 @@ Second seeds for BC vs DAgger on randomized scenes and for the shove student. Bo
 
 ## Anant's steps
 
-1. Choose a license. The model card says `mit` as a placeholder, and the repository has no LICENSE file.
-2. Read the README, then approve any push to GitHub or upload of the model.
-3. Before talking about the project, go through "What you should own" in [PLAN.md](PLAN.md).
-4. Turn off the 3-times-a-day reminder ("check on the grasping-arm project", under Scheduled in the app).
+1. Read the README, then approve any push to GitHub or upload of the model.
+2. Before talking about the project, go through "What you should own" in [PLAN.md](PLAN.md).
+3. Turn off the 3-times-a-day reminder ("check on the grasping-arm project", under Scheduled in the app).

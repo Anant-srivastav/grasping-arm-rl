@@ -369,3 +369,7 @@ uv run python -m scripts.eval_policy runs/ppo_s0/best.pt --out runs/ppo_s0/test.
 17. **A validation set that saturates cannot choose a checkpoint.** The shove-trained PPO teacher hit 100% on its (mostly mild) validation shoves at 0.92M steps, so that early checkpoint was kept; it scored 93.0% on hard table shoves, the final one 98.0%. Validate on the hard case.
 18. **When you add an output, check that the loss sees it.** The wrist student's 5th action was missing from the imitation loss. Training loss fell normally and only the closed-loop score (38%) showed something was wrong. A one-line test that every output gets a gradient would have caught it before a 4-hour run.
 19. **Check that the student can see it before teaching it.** Two retrainings went into a wrist that needs the cube's angle. Comparing the student's turn direction with the teacher's (chance level) showed the angle never got through. Predicting the angle from the image alone would have been a cheaper first test.
+
+## License
+
+[MIT](LICENSE) for the code in this repository. The Franka Panda model in `third_party/franka_emika_panda` comes from MuJoCo Menagerie and keeps its own [Apache-2.0 license](third_party/franka_emika_panda/LICENSE).

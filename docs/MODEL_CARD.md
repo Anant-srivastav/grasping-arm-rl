@@ -1,6 +1,6 @@
 ---
-# Hugging Face model card (draft). Not uploaded. Pick the license before publishing:
-# the repository has no LICENSE file yet; the Panda model it depends on is Apache-2.0.
+# Hugging Face model card (draft). Not uploaded.
+# MIT, as in the repository; the Panda model it depends on is Apache-2.0.
 license: mit
 library_name: pytorch
 tags:
