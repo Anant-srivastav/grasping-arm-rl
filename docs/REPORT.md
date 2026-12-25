@@ -12,7 +12,7 @@
 - **PPO hacked its reward** on randomized scenes (22.2% test success while return rose); a training-only change fixed it, and the fixed PPO teacher scores **100%** (3.4).
 - **Demos vs RL** (plain task): PPO from scratch reaches 100% on validation within 1M env steps (99.6% pooled on test); BC from 200 demos uses about 20-90x fewer steps but one seed in five lands near 68% (91.5% pooled); BC+PPO lifts that seed to 99.4% almost immediately and pools to 99.8% (3.2).
 - **BC vs DAgger on fixed scenes** ties at 97-99% over 3 seeds, with or without camera noise (3.3). On randomized scenes they still tie on a clean camera (99.4% each), but DAgger keeps 94.0% under unseen camera noise against BC's 87.0% (3.5, one seed).
-- **Rotated cubes:** a teacher with a turning wrist scores 99.6%. Its camera student failed (38.0%) because of a bug in the training loss, since fixed but not retrained (3.7).
+- **Rotated cubes:** a teacher with a turning wrist scores 99.6%. Its camera student did not work: 38.0% with a bug in the training loss, 66.2% once fixed, 45.0% with a smoother teacher. The best student without a wrist scores 91.4% (3.7).
 
 ## 1. Question
 
@@ -128,7 +128,7 @@ The same DAgger student (10 iterations, 200 teacher episodes then 60 per iterati
 
 ![Three teachers: validation per iteration, test clean vs noisy](fig/teachers.png)
 
-**Training with the noisy camera** (seed 0): the PPO-taught student reaches 99.6% clean and 98.6% noisy, closing the noise gap at no clean cost. Training on a 50/50 mix of clean and noisy images did slightly better still: **100% clean, 99.6% noisy**, the best student in the project. The smooth-scripted student trained on noisy images gets 95.0% noisy but drops to 90.6% clean, and the 50/50 mix does not help it (88.8% noisy; clean alone not tested).
+**Training with the noisy camera** (seed 0): the PPO-taught student reaches 99.6% clean and 98.6% noisy, closing the noise gap at no clean cost. Training on a 50/50 mix of clean and noisy images did slightly better still: **100% clean, 99.6% noisy**, the best student in the project. The smooth-scripted student trained on noisy images gets 95.0% noisy but drops to 90.6% clean, and the 50/50 mix does not help it (88.8% noisy, 85.2% clean).
 
 **BC vs DAgger on randomized scenes** (PPO teacher, same number of episodes, clean training camera, seed 0). Clean camera: 99.4% each. Unseen noise: BC 87.0% (83.8-89.7%), DAgger 94.0% (91.6-95.8%). BC also trained less steadily: its validation fell from 97% to 75% between two iterations, while DAgger's stayed at 96-99% from the fourth on. One seed each.
 
@@ -180,11 +180,20 @@ Cubes turned by up to 45 degrees either way. Without a wrist the jaws square up 
 
 The first PPO teacher with a wrist swung the hand straight to its limit even for barely turned cubes and stalled there (96.0% at its final checkpoint), because the reward never paid for lining up. Scaling the reaching reward by hand alignment, and a 50 degree limit instead of 60, fixed most of it. The no-wrist PPO teacher never trained on rotated cubes, so its row mixes no wrist with no practice.
 
-**The wrist camera student failed because of a bug.** It scored 38.0% (33.9-42.3%) clean and 29.2% (25.4-33.3%) noisy; the last iteration 21.4% and 23.8%. The best no-wrist student, never trained on rotated cubes, scores 91.4% (88.6-93.6%) on the same test. The imitation loss skipped the new 5th output, so the student never learned to turn: that output's saved weights are bit-identical to their random start. The loss is fixed and tested, but the student has not been retrained, so whether a camera student can use the wrist is still open.
+**No camera student with a wrist worked.** On the same test, with a clean camera:
+
+| Camera student, rotated cubes | Picked on validation | Last iteration |
+|---|---|---|
+| Wrist, loss bug | 38.0% (33.9-42.3%) | 21.4% (18.0-25.2%) |
+| Wrist, bug fixed, PPO teacher | 66.2% (61.9-70.2%) | 69.4% (65.2-73.3%) |
+| Wrist, bug fixed, smooth scripted teacher | 45.0% (40.7-49.4%) | 6.8% (4.9-9.4%) |
+| **No wrist, never trained on rotated cubes** | **91.4% (88.6-93.6%)** | not tested |
+
+The first run had a bug: the imitation loss skipped the new 5th output, whose saved weights are bit-identical to their random start. Fixing it helped but was not enough. The PPO teacher's jerky turning looked like the cause, so the student was retrained with the smooth scripted teacher, and did worse. Comparing turns explains it better: the scripted-taught student picks the turn direction at chance level (46-54% agreement with its teacher) and barely turns, so it does not read the cube's angle from the image. That teacher only goes all the way down once lined up, so the student learns to hover: 80 of its 107 timeouts in 200 episodes end with the hand open and more than 2 cm above the cube. Whether the 64x64 image lacks the angle or the network cannot extract it was not tested. One seed each.
 
 ## 4. Lessons
 
-The README lists 18, each from a real bug or result. The ones that matter beyond this project:
+The README lists 19, each from a real bug or result. The ones that matter beyond this project:
 
 1. **Offline error does not predict closed-loop success** (3.1). Report closed-loop success over several seeds.
 2. **Never choose a checkpoint with test episodes.** An early DAgger run picked its "best" iteration on part of the test set (99.2%); the last iteration, chosen blind, scored 96.2%.
@@ -194,11 +203,12 @@ The README lists 18, each from a real bug or result. The ones that matter beyond
 6. **A validation set that saturates cannot choose a checkpoint** (3.6). At 100%, the first checkpoint to get there wins, however much later training improves on the hard cases; validate on the condition you care about.
 7. **A tiny run proves the loop, not the method.** DAgger with 24 episodes per iteration gave 0%; with 160 teacher episodes the student reached 98%.
 8. **When you add an output, check that the loss sees it** (3.7). Training loss fell normally while one output was never trained; only the closed-loop score showed it.
+9. **Check that the student can see it before teaching it** (3.7). The wrist needs the cube's angle, and the student never read it from the image.
 
 ## 5. Limits (read before quoting any number)
 
 - **Simulation only.** No real robot. The gripper was made 20x stiffer than Menagerie's model to hold realistic weights; that matches the real hand's force range, but contact physics in MuJoCo are still an approximation.
-- **Trained on cubes only.** Cylinders and unseen sizes are tested (3.6), not trained. Rotated cubes are solved for the teacher only; the wrist camera student needs retraining (3.7).
+- **Trained on cubes only.** Cylinders and unseen sizes are tested (3.6), not trained. Rotated cubes are solved for the teacher only; no camera student with a wrist beat the one without (3.7).
 - **Few seeds** for the camera-student results: one for the fixed-scene result (3.3), two per teacher for the randomized-scene comparison (3.5), one for the held-out tests (3.6), for BC vs DAgger on randomized scenes (3.5) and for the wrist (3.7). The noisy-camera comparison on fixed scenes adds 3 seeds.
 - **Noise training.** The noisy-camera numbers in the 3.5 table are for students that never saw noise. Trained on the noisy camera, the smooth-scripted student traded clean for noisy (98.2% → 90.6% clean, 74.0% → 95.0% noisy), while the PPO-taught student lost nothing (99.6% clean, 98.6% noisy). One seed each.
 - **BC vs DAgger is only partly settled.** Three seeds on fixed scenes show a tie (3.3); the gap under noise on randomized scenes (3.5) rests on one seed.

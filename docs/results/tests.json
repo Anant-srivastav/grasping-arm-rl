@@ -1578,6 +1578,22 @@
    0.76
   ]
  },
+ "runs/dagger_m2_smooth_mix_s0/test_clean.json": {
+  "success": 0.852,
+  "ci95": [
+   0.818193200072725,
+   0.8804390684815191
+  ],
+  "episodes": 500,
+  "lost": 0.0,
+  "timeout": 0.148,
+  "mean_len": 55.834,
+  "policy": "runs/dagger_m2_smooth_mix_s0/best.pt",
+  "cfg": {
+   "rand": true
+  },
+  "noise": {}
+ },
  "runs/dagger_m2_smooth_mix_s0/test_noisy.json": {
   "success": 0.888,
   "ci95": [
@@ -1795,6 +1811,131 @@
    "rgb": 8.0
   }
  },
+ "runs/dagger_m2_wrist_mix2_s0/test.json": {
+  "success": 0.63,
+  "ci95": [
+   0.5868391297107901,
+   0.671178469471175
+  ],
+  "episodes": 500,
+  "lost": 0.004,
+  "timeout": 0.366,
+  "mean_len": 75.004,
+  "method": "dagger",
+  "seed": 0,
+  "cfg": {
+   "rand": true,
+   "yaw": true,
+   "wrist": true
+  },
+  "train_noise": {
+   "depth": 0.01,
+   "dropout": 0.05,
+   "rgb": 8.0,
+   "mix": 0.5
+  },
+  "eval_noise": {
+   "depth": 0.01,
+   "dropout": 0.05,
+   "rgb": 8.0,
+   "mix": 0.5
+  },
+  "samples": 48480,
+  "iters": 10,
+  "teacher": "runs/ppo_m2_wrist2_s0/latest.pt",
+  "validation_per_iteration": [
+   0.05,
+   0.15,
+   0.55,
+   0.6,
+   0.64,
+   0.74,
+   0.68,
+   0.66,
+   0.75,
+   0.74
+  ]
+ },
+ "runs/dagger_m2_wrist_mix2_s0/test_best_clean.json": {
+  "success": 0.662,
+  "ci95": [
+   0.6194419387868491,
+   0.7020876848091384
+  ],
+  "episodes": 500,
+  "lost": 0.004,
+  "timeout": 0.334,
+  "mean_len": 72.486,
+  "policy": "runs/dagger_m2_wrist_mix2_s0/best.pt",
+  "cfg": {
+   "rand": true,
+   "yaw": true,
+   "wrist": true
+  },
+  "noise": {}
+ },
+ "runs/dagger_m2_wrist_mix2_s0/test_best_noisy.json": {
+  "success": 0.632,
+  "ci95": [
+   0.5888709172413829,
+   0.6731161834664587
+  ],
+  "episodes": 500,
+  "lost": 0.004,
+  "timeout": 0.364,
+  "mean_len": 75.002,
+  "policy": "runs/dagger_m2_wrist_mix2_s0/best.pt",
+  "cfg": {
+   "rand": true,
+   "yaw": true,
+   "wrist": true
+  },
+  "noise": {
+   "depth": 0.01,
+   "dropout": 0.05,
+   "rgb": 8.0
+  }
+ },
+ "runs/dagger_m2_wrist_mix2_s0/test_latest_clean.json": {
+  "success": 0.694,
+  "ci95": [
+   0.6522544304326852,
+   0.7327872175773242
+  ],
+  "episodes": 500,
+  "lost": 0.006,
+  "timeout": 0.3,
+  "mean_len": 70.078,
+  "policy": "runs/dagger_m2_wrist_mix2_s0/latest.pt",
+  "cfg": {
+   "rand": true,
+   "yaw": true,
+   "wrist": true
+  },
+  "noise": {}
+ },
+ "runs/dagger_m2_wrist_mix2_s0/test_latest_noisy.json": {
+  "success": 0.634,
+  "ci95": [
+   0.5909034766847505,
+   0.6750531255489673
+  ],
+  "episodes": 500,
+  "lost": 0.004,
+  "timeout": 0.362,
+  "mean_len": 74.79,
+  "policy": "runs/dagger_m2_wrist_mix2_s0/latest.pt",
+  "cfg": {
+   "rand": true,
+   "yaw": true,
+   "wrist": true
+  },
+  "noise": {
+   "depth": 0.01,
+   "dropout": 0.05,
+   "rgb": 8.0
+  }
+ },
  "runs/dagger_m2_wrist_mix_s0/baseline_nowrist_yaw.json": {
   "success": 0.914,
   "ci95": [
@@ -1930,6 +2071,136 @@
    "rand": true,
    "yaw": true,
    "wrist": true
+  },
+  "noise": {
+   "depth": 0.01,
+   "dropout": 0.05,
+   "rgb": 8.0
+  }
+ },
+ "runs/dagger_m2_wrist_smooth_mix_s0/test.json": {
+  "success": 0.418,
+  "ci95": [
+   0.37555228526740775,
+   0.4616981521716604
+  ],
+  "episodes": 500,
+  "lost": 0.0,
+  "timeout": 0.582,
+  "mean_len": 94.456,
+  "method": "dagger",
+  "seed": 0,
+  "cfg": {
+   "rand": true,
+   "yaw": true,
+   "wrist": true,
+   "expert_smooth": true
+  },
+  "train_noise": {
+   "depth": 0.01,
+   "dropout": 0.05,
+   "rgb": 8.0,
+   "mix": 0.5
+  },
+  "eval_noise": {
+   "depth": 0.01,
+   "dropout": 0.05,
+   "rgb": 8.0,
+   "mix": 0.5
+  },
+  "samples": 58736,
+  "iters": 10,
+  "teacher": "scripted",
+  "validation_per_iteration": [
+   0.0,
+   0.09,
+   0.4,
+   0.42,
+   0.32,
+   0.21,
+   0.16,
+   0.13,
+   0.11,
+   0.08
+  ]
+ },
+ "runs/dagger_m2_wrist_smooth_mix_s0/test_best_clean.json": {
+  "success": 0.45,
+  "ci95": [
+   0.4069388734465702,
+   0.4938235884065202
+  ],
+  "episodes": 500,
+  "lost": 0.0,
+  "timeout": 0.55,
+  "mean_len": 91.564,
+  "policy": "runs/dagger_m2_wrist_smooth_mix_s0/best.pt",
+  "cfg": {
+   "rand": true,
+   "yaw": true,
+   "wrist": true,
+   "expert_smooth": true
+  },
+  "noise": {}
+ },
+ "runs/dagger_m2_wrist_smooth_mix_s0/test_best_noisy.json": {
+  "success": 0.424,
+  "ci95": [
+   0.38142335182762455,
+   0.46773559018907274
+  ],
+  "episodes": 500,
+  "lost": 0.0,
+  "timeout": 0.576,
+  "mean_len": 92.732,
+  "policy": "runs/dagger_m2_wrist_smooth_mix_s0/best.pt",
+  "cfg": {
+   "rand": true,
+   "yaw": true,
+   "wrist": true,
+   "expert_smooth": true
+  },
+  "noise": {
+   "depth": 0.01,
+   "dropout": 0.05,
+   "rgb": 8.0
+  }
+ },
+ "runs/dagger_m2_wrist_smooth_mix_s0/test_latest_clean.json": {
+  "success": 0.068,
+  "ci95": [
+   0.04906621332682857,
+   0.09352145708387197
+  ],
+  "episodes": 500,
+  "lost": 0.0,
+  "timeout": 0.932,
+  "mean_len": 115.498,
+  "policy": "runs/dagger_m2_wrist_smooth_mix_s0/latest.pt",
+  "cfg": {
+   "rand": true,
+   "yaw": true,
+   "wrist": true,
+   "expert_smooth": true
+  },
+  "noise": {}
+ },
+ "runs/dagger_m2_wrist_smooth_mix_s0/test_latest_noisy.json": {
+  "success": 0.06,
+  "ci95": [
+   0.042348086000950205,
+   0.08436157830624476
+  ],
+  "episodes": 500,
+  "lost": 0.0,
+  "timeout": 0.94,
+  "mean_len": 116.462,
+  "policy": "runs/dagger_m2_wrist_smooth_mix_s0/latest.pt",
+  "cfg": {
+   "rand": true,
+   "yaw": true,
+   "wrist": true,
+   "expert_smooth": true
   },
   "noise": {
    "depth": 0.01,

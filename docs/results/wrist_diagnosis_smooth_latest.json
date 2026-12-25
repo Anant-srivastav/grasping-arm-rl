@@ -1,0 +1,2075 @@
+{
+ "student": "runs/dagger_m2_wrist_smooth_mix_s0/latest.pt",
+ "teacher": "scripted",
+ "episodes": 200,
+ "success": 0.105,
+ "by_angle": {
+  "0-9": {
+   "success": 0.10810810810810811,
+   "episodes": 37
+  },
+  "9-18": {
+   "success": 0.11428571428571428,
+   "episodes": 35
+  },
+  "18-27": {
+   "success": 0.06666666666666667,
+   "episodes": 45
+  },
+  "27-36": {
+   "success": 0.1282051282051282,
+   "episodes": 39
+  },
+  "36-45": {
+   "success": 0.11363636363636363,
+   "episodes": 44
+  }
+ },
+ "turn_by_angle": {
+  "0-9": {
+   "steps": 6015,
+   "mean_abs_error": 0.4655077159898584,
+   "mean_abs_teacher": 0.437168440291845,
+   "mean_abs_student": 0.14196083873138107,
+   "same_direction": 0.5242906276870163
+  },
+  "9-18": {
+   "steps": 4089,
+   "mean_abs_error": 0.9715212671050494,
+   "mean_abs_teacher": 0.9933600449057549,
+   "mean_abs_student": 0.1754374827560926,
+   "same_direction": 0.5174859378821227
+  },
+  "18-27": {
+   "steps": 4113,
+   "mean_abs_error": 1.0314838789135563,
+   "mean_abs_teacher": 1.0,
+   "mean_abs_student": 0.16760924282781706,
+   "same_direction": 0.47191830780452226
+  },
+  "27-36": {
+   "steps": 3822,
+   "mean_abs_error": 1.0096529984498435,
+   "mean_abs_teacher": 1.0,
+   "mean_abs_student": 0.12596571275890442,
+   "same_direction": 0.48534798534798534
+  },
+  "36-45": {
+   "steps": 3521,
+   "mean_abs_error": 0.970727881768655,
+   "mean_abs_teacher": 1.0,
+   "mean_abs_student": 0.156979866152025,
+   "same_direction": 0.5080942913944902
+  }
+ },
+ "episodes_detail": [
+  {
+   "start": -34.7179834413638,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.5595759251488714,
+   "above_cm": 1.4494466225411644,
+   "yaw": -0.0409582424383346,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": -14.318955419927448,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.4766949718255695,
+   "above_cm": 2.440824584197174,
+   "yaw": -0.5227287195083535,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 1.4630131003826414,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.1546295274103788,
+   "above_cm": 1.2783974712013397,
+   "yaw": -1.3641183939432002,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": -41.89144259933393,
+   "success": true,
+   "timeout": false,
+   "off_cm": 0.5809589577769732,
+   "above_cm": 2.4436589095607393,
+   "yaw": -0.7949820111159815,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 35.506408424130086,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.5514162467829373,
+   "above_cm": 0.14460890931480286,
+   "yaw": -1.992357904449008,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 0.4725562522863884,
+   "success": true,
+   "timeout": false,
+   "off_cm": 0.36337146998935427,
+   "above_cm": 1.6676453485420768,
+   "yaw": -0.847732702531108,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": -31.512101238964462,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.5167421921306874,
+   "above_cm": 2.237648370831194,
+   "yaw": -5.602877913766563,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 43.31828982674168,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.653858536840947,
+   "above_cm": 0.7217208569228584,
+   "yaw": 0.5974439047977947,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 38.37976976023715,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.39474414329875,
+   "above_cm": 2.748704509354555,
+   "yaw": 0.14014534471002243,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 31.92677139366012,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.3661382614463675,
+   "above_cm": 7.233974688702101,
+   "yaw": -8.95069559906041,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -18.219125866675675,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.2937765795290869,
+   "above_cm": 6.609283983567413,
+   "yaw": -33.683116379901456,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 33.300061089448704,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.4362824753736403,
+   "above_cm": 3.2918800305386813,
+   "yaw": 6.733429404872904,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 3.0579589030649017,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.280457257962175,
+   "above_cm": 3.865416628088606,
+   "yaw": 14.596958301626888,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -25.102229717455717,
+   "success": false,
+   "timeout": true,
+   "off_cm": 4.8962701067254635,
+   "above_cm": 6.499707064226053,
+   "yaw": -4.355321930463162,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 32.67267407226782,
+   "success": false,
+   "timeout": true,
+   "off_cm": 3.215078263212343,
+   "above_cm": 7.735385115267408,
+   "yaw": 12.736809501835372,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 19.363087231282798,
+   "success": false,
+   "timeout": true,
+   "off_cm": 6.625159101938706,
+   "above_cm": 6.060748812798239,
+   "yaw": -6.226357089369634,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -10.594802244960592,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.9438374263632013,
+   "above_cm": 4.47175783808104,
+   "yaw": -11.030734979942245,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 5.800236278461792,
+   "success": false,
+   "timeout": true,
+   "off_cm": 3.4501954354322844,
+   "above_cm": 7.819789597436408,
+   "yaw": -37.89218342633157,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -18.003456319789073,
+   "success": false,
+   "timeout": true,
+   "off_cm": 3.2468498923728917,
+   "above_cm": 8.27789908349553,
+   "yaw": -29.19852070998842,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -16.120440739339813,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.2044526712481816,
+   "above_cm": 4.208087104511733,
+   "yaw": -27.773216118706106,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -9.722214122310184,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.0314858069595576,
+   "above_cm": 6.997213072532843,
+   "yaw": -23.875400726993817,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 43.388085285710964,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.466040131624109,
+   "above_cm": 5.552311082087468,
+   "yaw": 26.515027298644565,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -20.906279564830236,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.24108654940419466,
+   "above_cm": 7.905626756655384,
+   "yaw": 9.472019921063474,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 18.226166948683158,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.048346218879257,
+   "above_cm": 6.589380929819434,
+   "yaw": -42.05655575410104,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 11.585661184129355,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.2551621950595468,
+   "above_cm": 4.375326780040843,
+   "yaw": -19.10292541296671,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 13.794193725348773,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.9194257910300883,
+   "above_cm": 7.263710495429648,
+   "yaw": -27.354586151206924,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -40.22763688416583,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.6549424430708549,
+   "above_cm": 3.4050726629572323,
+   "yaw": 26.562004685893754,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 39.83319794096566,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.5866097670699,
+   "above_cm": 7.324684200298326,
+   "yaw": 29.312962512834268,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 21.140595755975298,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.344238671191549,
+   "above_cm": 5.260337258467082,
+   "yaw": 5.234229757867592,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -9.653630126941364,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.5222088424546996,
+   "above_cm": 7.010675434267563,
+   "yaw": -21.284552897077734,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -10.814095195935314,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.7504007741342457,
+   "above_cm": 2.4068255116753043,
+   "yaw": -21.070549974207157,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -32.7549630847033,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.8208879869999295,
+   "above_cm": 4.999584466436722,
+   "yaw": 37.347499981865944,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -43.492651788743345,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.7770070587603142,
+   "above_cm": 5.695556707015199,
+   "yaw": -3.492651788750804,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 37.80127430773616,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.056700511897467,
+   "above_cm": 6.048997627771911,
+   "yaw": -28.45304454822278,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -12.074019433080572,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.547429422814002,
+   "above_cm": 4.5041978149272035,
+   "yaw": 37.41928190628894,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -20.921603655164652,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.0136923416057972,
+   "above_cm": 6.991777417788134,
+   "yaw": 11.727421582299552,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 35.99664799359462,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.838753822701572,
+   "above_cm": 4.8651081087171155,
+   "yaw": 4.679931739329867,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 22.7375639489175,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.7696820184663256,
+   "above_cm": 2.1647411661627274,
+   "yaw": -2.4082875402650714,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 1.40616840171512,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.059192306855367,
+   "above_cm": 7.921358998305392,
+   "yaw": -42.81888943693371,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 4.733479567380398,
+   "success": false,
+   "timeout": true,
+   "off_cm": 3.1102243750406413,
+   "above_cm": 8.000717941954102,
+   "yaw": -10.765760488407027,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -2.8551664415257987,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.8876955590586255,
+   "above_cm": 5.5511953569103545,
+   "yaw": -8.642896409813508,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 5.972297717049447,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.7004580658776813,
+   "above_cm": 8.807252567739956,
+   "yaw": -44.02770228296368,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -10.641680526184086,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.1509626442216683,
+   "above_cm": 7.519120570523434,
+   "yaw": -4.528047554684912,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -2.117878272218664,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.3948728990314216,
+   "above_cm": 2.40694313819807,
+   "yaw": 0.08504049079290069,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 9.008819399872952,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.8954364679023863,
+   "above_cm": 6.790373023370097,
+   "yaw": -34.23829624471687,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -36.35179757485947,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.7854166249755233,
+   "above_cm": 8.217248229210767,
+   "yaw": 3.648202425140716,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 37.157403729013964,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.9243438023310828,
+   "above_cm": 1.7792576133624172,
+   "yaw": 0.646220433383946,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": -24.59703878443547,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.7224842479159612,
+   "above_cm": 6.421062331187327,
+   "yaw": -1.261033337230255,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 27.26903561783749,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.47186036830079225,
+   "above_cm": 6.904179820674091,
+   "yaw": -6.182794606561232,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 16.411143214811545,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.4773766803972928,
+   "above_cm": 5.556506004707233,
+   "yaw": -33.33325111352516,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -42.952832813463345,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.2890279892905627,
+   "above_cm": 3.460299657665495,
+   "yaw": 8.56728314375664,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 18.11027105534778,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.9823099076267741,
+   "above_cm": 6.184101016385158,
+   "yaw": -31.889728944659293,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 18.81616173559716,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.9484544870503646,
+   "above_cm": 6.185099196416681,
+   "yaw": 32.617643557181225,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -31.726851288205264,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.6141076863356338,
+   "above_cm": 7.209389143747858,
+   "yaw": 8.27314871180264,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -6.593540706374421,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.2279959576995503,
+   "above_cm": 2.420028627191864,
+   "yaw": -3.7276483929535904,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": -41.567097229090535,
+   "success": true,
+   "timeout": false,
+   "off_cm": 0.28521265145522356,
+   "above_cm": 0.8423738718932039,
+   "yaw": -0.8065845573286523,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 6.694948254609752,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.6108671806163374,
+   "above_cm": 5.978356105651617,
+   "yaw": 1.5180204929725625,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 35.5584297252074,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.1001877110162304,
+   "above_cm": 3.058890475193652,
+   "yaw": -29.740319106055757,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 33.01308431517102,
+   "success": true,
+   "timeout": false,
+   "off_cm": 0.503057167091356,
+   "above_cm": 1.9221779081772195,
+   "yaw": -1.0628246887077564,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 5.350494432262182,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.718998870606311,
+   "above_cm": 6.478971533812136,
+   "yaw": 18.8006333867635,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -39.43821579729734,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.4263953403297243,
+   "above_cm": 3.3237706019186937,
+   "yaw": -0.7793355715635829,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 41.48842947189507,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.77126135260975,
+   "above_cm": 6.353473576277932,
+   "yaw": -35.252625009862484,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 8.76894292424842,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.446299018215687,
+   "above_cm": 1.7901781531664245,
+   "yaw": 3.2916170191811807,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": -41.49901513829846,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.3159866289580622,
+   "above_cm": -0.6523423712824356,
+   "yaw": 28.99750021277172,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": -16.19885745887381,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.3866111353691913,
+   "above_cm": 6.816096705538744,
+   "yaw": -26.702558097318008,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -32.12422954979481,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.3013298092046055,
+   "above_cm": 3.0003886403157027,
+   "yaw": 3.0663365950712373,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 20.554799564210413,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.6537618390313025,
+   "above_cm": 7.39689617273263,
+   "yaw": 17.8055440286333,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -41.52223303867364,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.2650706846056576,
+   "above_cm": 6.992945581815791,
+   "yaw": -40.31583468614098,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -33.59837038061716,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.7235347440919888,
+   "above_cm": 7.185726641691602,
+   "yaw": -32.013972382106935,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 1.702472001016632,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.6910893899884598,
+   "above_cm": 6.58477069382038,
+   "yaw": -16.25407263128511,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 0.5961706223808027,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.2372684031366556,
+   "above_cm": 8.155363588118552,
+   "yaw": 1.1017341792030553,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -22.478243320613444,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.738441666325403,
+   "above_cm": 6.727600654246883,
+   "yaw": -13.788620882200423,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 25.001300184043597,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.9775456658338171,
+   "above_cm": 7.258542181200192,
+   "yaw": 40.05058114671377,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 1.8137249667795625,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.3596807119441867,
+   "above_cm": 7.656497404223705,
+   "yaw": 25.97977364523215,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 43.21241302059128,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.2653594861557678,
+   "above_cm": 7.125303136536069,
+   "yaw": 1.3040264088850542,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 18.29076620061357,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.3708328646313672,
+   "above_cm": 3.5728885710938636,
+   "yaw": -11.393408980398316,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 20.52210456511178,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.7817597518148238,
+   "above_cm": 6.994943691055419,
+   "yaw": -9.13195871458359,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 41.330068321759406,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.7475120115469884,
+   "above_cm": 6.59018710255814,
+   "yaw": 39.623101554316406,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 38.117876569112084,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.0080849566714951,
+   "above_cm": 6.727592361274917,
+   "yaw": 8.939948471188485,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 28.779323327223786,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.46823169297740025,
+   "above_cm": 6.4521797960419205,
+   "yaw": 5.886069427702482,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -2.2676057662570206,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.0123572903644253,
+   "above_cm": 5.962310137379823,
+   "yaw": -39.034081111184065,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 2.052584518169901,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.1246939012723915,
+   "above_cm": 5.549790142829146,
+   "yaw": 0.5118514271265389,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 38.921338811253825,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.7509952734054202,
+   "above_cm": 8.129195755323114,
+   "yaw": 2.5055298572119105,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -16.576880509002248,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.8678273199871636,
+   "above_cm": 6.584757740549022,
+   "yaw": -16.58744076636548,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 1.3815036852812796,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.621987926344157,
+   "above_cm": 7.900959224193935,
+   "yaw": -38.61849631471868,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 39.45790257661104,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.1217248230025612,
+   "above_cm": 6.868196616310844,
+   "yaw": -22.115368487955703,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 34.022515618327425,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.0788204362881617,
+   "above_cm": 6.614091485257906,
+   "yaw": -15.977484381671726,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -12.796867803652598,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.577864650078901,
+   "above_cm": 5.457377379754447,
+   "yaw": -20.936636297954845,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -8.910037456747569,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.674814120345159,
+   "above_cm": 5.760021388489471,
+   "yaw": -21.367684269896785,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -40.8969467401528,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.197509162905325,
+   "above_cm": 7.306343811465521,
+   "yaw": 4.980886405116015,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -19.724438405230828,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.039504268956256,
+   "above_cm": 5.318746102447906,
+   "yaw": 33.02851500297667,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 24.00129476729272,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.3878787975434883,
+   "above_cm": 8.697603578636198,
+   "yaw": -23.038664600403106,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -34.01774886077663,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.6454024267310745,
+   "above_cm": 4.022379863530447,
+   "yaw": 20.268171424802077,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 27.795080418421737,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.7851885585118006,
+   "above_cm": 8.399738204884018,
+   "yaw": -12.204919581578153,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -24.030054073222082,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.8493478592953336,
+   "above_cm": 3.578566297926379,
+   "yaw": -44.40696229779444,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 27.739466991218293,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.726420980218321,
+   "above_cm": 6.07098343728055,
+   "yaw": 7.05665312127996,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -40.99743890975594,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.0177505454199645,
+   "above_cm": 5.471279537658743,
+   "yaw": -32.78823684893022,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -42.9657012243044,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.7857877498519982,
+   "above_cm": 4.2205389641251205,
+   "yaw": -19.669803717841717,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 15.906975478122774,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.3667615598488834,
+   "above_cm": 5.499912682012025,
+   "yaw": -4.01432624653773,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -24.3395036947662,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.1938296703212165,
+   "above_cm": 6.148935168113721,
+   "yaw": -43.15805046594501,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -28.031404403819014,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.8042361812527518,
+   "above_cm": 4.267040611726583,
+   "yaw": 22.553058047012644,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -35.70808186780531,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.657924953759522,
+   "above_cm": 6.732799428261682,
+   "yaw": -10.099459046664284,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 13.739437812021052,
+   "success": true,
+   "timeout": false,
+   "off_cm": 0.11928047223203947,
+   "above_cm": 1.286203009988346,
+   "yaw": -0.5363920778536685,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": -39.15994023440548,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.43002408213783433,
+   "above_cm": 6.415274377328345,
+   "yaw": -38.53609753238173,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -35.96152036363498,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.2903919100988437,
+   "above_cm": 5.351926494786714,
+   "yaw": 36.00712413853575,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -6.7626538370860265,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.4534356178537347,
+   "above_cm": 6.761369749545601,
+   "yaw": -9.152946912965339,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -17.736198651624676,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.6256999554649816,
+   "above_cm": 0.27789128641598215,
+   "yaw": -1.2126578671137305,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": -15.315650492149771,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.1094478050457015,
+   "above_cm": 7.115206551844025,
+   "yaw": -31.14726412361819,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 17.351645683857377,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.42683256078136084,
+   "above_cm": 6.537500320322757,
+   "yaw": -32.64835431615541,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 12.721377207707418,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.8731360585946804,
+   "above_cm": 6.22618021115774,
+   "yaw": 0.9936797600382417,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 7.292335574622501,
+   "success": false,
+   "timeout": true,
+   "off_cm": 8.730767097745069,
+   "above_cm": 8.206397755134615,
+   "yaw": 9.541508630972013,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -3.5457180882548816,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.853330466204898,
+   "above_cm": 6.9900903141458555,
+   "yaw": -3.25953885012943,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 6.496039607746491,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.6813493405506756,
+   "above_cm": 6.339301848801685,
+   "yaw": 26.539328055721988,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -41.498495640460085,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.769410620536174,
+   "above_cm": 5.7460353224082095,
+   "yaw": -29.31226084857218,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 20.000908098402792,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.3861933991924411,
+   "above_cm": 1.6203478097180812,
+   "yaw": 0.7094218197507258,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 38.080447524140666,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.7359637662352431,
+   "above_cm": 6.684890005101851,
+   "yaw": 19.80745960391767,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -16.310283166925462,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.0201232457179799,
+   "above_cm": 7.067346973023502,
+   "yaw": -24.377313475233052,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 19.14822105238705,
+   "success": false,
+   "timeout": true,
+   "off_cm": 3.0125945532673457,
+   "above_cm": 3.514312453106472,
+   "yaw": -27.019761328880193,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 18.93539561431236,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.3631565294120922,
+   "above_cm": 7.495200675727251,
+   "yaw": 15.68022135976408,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 8.738099965129127,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.46077689453107246,
+   "above_cm": 7.660964244232221,
+   "yaw": -12.408948321945998,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -24.686298152458807,
+   "success": false,
+   "timeout": true,
+   "off_cm": 4.727243586306092,
+   "above_cm": 8.129078118214721,
+   "yaw": -13.15254623923757,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -32.50199592819386,
+   "success": false,
+   "timeout": true,
+   "off_cm": 4.942189745406817,
+   "above_cm": 9.292374665626282,
+   "yaw": -35.18469264435757,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -15.906525339822341,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.5498534195495974,
+   "above_cm": 8.136154535831585,
+   "yaw": 24.09347466017949,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 5.444343044341235,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.526589603457573,
+   "above_cm": 7.607713330227595,
+   "yaw": -12.244294294845806,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -32.48079458048883,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.867799353278989,
+   "above_cm": 3.8525386951825045,
+   "yaw": -3.030141381335517,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -7.603729390549346,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.4831617519058502,
+   "above_cm": 5.6501867113690905,
+   "yaw": -32.69882240334522,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -9.737102289457527,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.594330777994522,
+   "above_cm": 5.772588514118637,
+   "yaw": -30.481638119357644,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -21.861948202330765,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.22395466561182736,
+   "above_cm": 5.384276288308881,
+   "yaw": -20.568676719933144,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -12.135838944497722,
+   "success": false,
+   "timeout": true,
+   "off_cm": 3.497596985431516,
+   "above_cm": 6.19985050670506,
+   "yaw": -35.55648679290473,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -6.726065475353217,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.182321657479923,
+   "above_cm": 7.93426940474237,
+   "yaw": 8.658113536391186,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 31.74408452490895,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.506953336870627,
+   "above_cm": 4.915587602200397,
+   "yaw": 14.711693553556831,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -34.18237861853572,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.8414173104454354,
+   "above_cm": 8.454344409477292,
+   "yaw": 38.962796775421594,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -18.640941447738882,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.4511107961083662,
+   "above_cm": 6.336210788526897,
+   "yaw": -0.9434210602218899,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -22.336490180492024,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.9041160375491716,
+   "above_cm": 6.087229310283111,
+   "yaw": 41.88731440809427,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -16.69010585747071,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.0745529211129337,
+   "above_cm": 6.973975016700434,
+   "yaw": -3.4101234395051465,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -0.11968591855005076,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.9868516765728776,
+   "above_cm": 5.983136322581702,
+   "yaw": -23.84296987100608,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -31.06727266452728,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.582980735815476,
+   "above_cm": 15.477409970300581,
+   "yaw": -23.248271891017364,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 21.242090199589267,
+   "success": false,
+   "timeout": true,
+   "off_cm": 3.037622069642208,
+   "above_cm": 8.057610879239926,
+   "yaw": -28.794596321841595,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 36.62745488248087,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.767046974095503,
+   "above_cm": 5.902097587071806,
+   "yaw": 3.590943563161722,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -39.02431014589577,
+   "success": false,
+   "timeout": true,
+   "off_cm": 4.998120958548704,
+   "above_cm": 6.281881450843987,
+   "yaw": 0.9756898540462245,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -14.306689766585635,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.0003805061216275,
+   "above_cm": 4.931948109458673,
+   "yaw": -2.64899667619506,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 24.727769996827536,
+   "success": false,
+   "timeout": true,
+   "off_cm": 3.614458445445505,
+   "above_cm": 7.8943000314960905,
+   "yaw": 43.63718667284846,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 32.498365562207354,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.947963913957753,
+   "above_cm": 6.828055662995274,
+   "yaw": 2.6164209444194615,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -20.52438919574186,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.836918683944984,
+   "above_cm": 10.682710703357635,
+   "yaw": 19.47561080434063,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 5.174512911211048,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.716482868234604,
+   "above_cm": 5.196649142009828,
+   "yaw": -15.637286969215173,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -1.3142617193565596,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.0447885338710752,
+   "above_cm": 7.2198867950370005,
+   "yaw": 38.68573828064973,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 10.655982772840273,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.3796632656791488,
+   "above_cm": 7.170986029476288,
+   "yaw": -6.469810286311189,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -10.20164575358925,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.7687894174693672,
+   "above_cm": 7.351172504654957,
+   "yaw": 13.745935589653877,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 40.169401230326606,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.531990346562379,
+   "above_cm": 1.551418457460421,
+   "yaw": 0.02588560243571226,
+   "grasped": false,
+   "closed": true
+  },
+  {
+   "start": -24.56096291912696,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.3450787978053722,
+   "above_cm": 8.178864091456669,
+   "yaw": 15.43903708087488,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -42.86346459453417,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.3737047085300751,
+   "above_cm": 4.3979790146249265,
+   "yaw": -32.40414479561201,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -17.64727691583222,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.6240931988796048,
+   "above_cm": 7.570042242445442,
+   "yaw": -15.190511821225753,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 30.556757399902803,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.746299479672269,
+   "above_cm": 7.124374467698745,
+   "yaw": -19.44324260010006,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 19.67863858275809,
+   "success": false,
+   "timeout": true,
+   "off_cm": 6.410820341335585,
+   "above_cm": 6.496667812917989,
+   "yaw": -40.064852386660185,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 21.421014199445136,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.3243207443945586,
+   "above_cm": 1.1334870842865608,
+   "yaw": -1.593353330749543,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 26.90048067691821,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.1882102735410993,
+   "above_cm": 5.941498521962617,
+   "yaw": -6.80843736022536,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 43.59545373944277,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.4012500243299995,
+   "above_cm": 5.0047034219526,
+   "yaw": 18.738101596293333,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 34.331344229911124,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.3813253446224103,
+   "above_cm": 6.0561693370472165,
+   "yaw": 21.748892268882024,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -14.936006528997599,
+   "success": true,
+   "timeout": false,
+   "off_cm": 0.960543160883939,
+   "above_cm": 2.7938011745873266,
+   "yaw": -5.2493893403497625,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": -32.02126437195082,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.840620018305218,
+   "above_cm": 6.554777682703711,
+   "yaw": 7.978735627990189,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 5.393978268116536,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.4455972837629423,
+   "above_cm": 2.989271507120535,
+   "yaw": -17.55892120920097,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 18.562045922216775,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.6824868063219665,
+   "above_cm": 6.553088940973257,
+   "yaw": 8.821248830664624,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 20.853866307515474,
+   "success": true,
+   "timeout": false,
+   "off_cm": 1.940501619883334,
+   "above_cm": 0.0283461297370724,
+   "yaw": -0.679386058762775,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": -43.53300588782891,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.1952740513028253,
+   "above_cm": 5.693456821810764,
+   "yaw": 39.96612045482037,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 27.15004612144945,
+   "success": true,
+   "timeout": false,
+   "off_cm": 0.16525828567798517,
+   "above_cm": 2.1647139337838768,
+   "yaw": -0.51385388411318,
+   "grasped": true,
+   "closed": true
+  },
+  {
+   "start": 7.439473944325881,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.1760730211373875,
+   "above_cm": 7.50461490941808,
+   "yaw": -14.189967615453893,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 13.247431042981008,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.5176089582627146,
+   "above_cm": 7.651488456020977,
+   "yaw": -6.3543882520980635,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 37.25638372168358,
+   "success": false,
+   "timeout": true,
+   "off_cm": 3.9161440109399646,
+   "above_cm": 5.2137456129002775,
+   "yaw": 9.868602989521772,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 27.297764077800355,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.5326223174671321,
+   "above_cm": 8.232272558920235,
+   "yaw": -22.702235922197403,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 7.938356434936689,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.4367366606475451,
+   "above_cm": 5.061515400946574,
+   "yaw": -21.026476681143897,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -22.6508076190205,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.5320768519918349,
+   "above_cm": 6.444196350255098,
+   "yaw": 30.467460592599377,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -13.524964673742186,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.1016072798831904,
+   "above_cm": 7.462034822393174,
+   "yaw": -39.833183351209485,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -29.852017413676005,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.92919060408955,
+   "above_cm": 7.131516583092129,
+   "yaw": 38.747800083469826,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 16.11367087861029,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.0513621392883845,
+   "above_cm": 7.115155946801997,
+   "yaw": 0.6821841669991767,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 42.648045262793126,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.490637691944608,
+   "above_cm": 7.406752597431679,
+   "yaw": 3.4912415586275243,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -33.930504999812186,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.3599975764839651,
+   "above_cm": 6.283683045515096,
+   "yaw": -32.95691554791236,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -14.572639342842649,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.6394240842533282,
+   "above_cm": 4.453050897905846,
+   "yaw": -40.819275705472506,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -31.738459222471256,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.9826135135238029,
+   "above_cm": 5.247794643170421,
+   "yaw": 34.50725782176908,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 27.623344530298873,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.5676534320564386,
+   "above_cm": 5.754164401860701,
+   "yaw": 10.976721565494808,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 24.019479088768744,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.5890993394933175,
+   "above_cm": 6.268074988040712,
+   "yaw": 28.04025277919758,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 37.70157051687909,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.0078462743646939,
+   "above_cm": 6.3884094409872665,
+   "yaw": 25.10309203943813,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 24.616461415143856,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.2654917212030192,
+   "above_cm": 5.141606046881378,
+   "yaw": 24.843873044201864,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -27.20131174195463,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.9700410619519706,
+   "above_cm": 4.670542970224363,
+   "yaw": -2.547649441297113,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -19.260652122726547,
+   "success": false,
+   "timeout": true,
+   "off_cm": 6.5472122930817545,
+   "above_cm": 8.145074348357578,
+   "yaw": -30.97239502156096,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 2.917865166816692,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.6021417539347615,
+   "above_cm": 6.942682672069628,
+   "yaw": 21.270488305429755,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -8.655236755184506,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.23418179116246052,
+   "above_cm": 6.274078301536055,
+   "yaw": -7.358027196877923,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 37.302329381871665,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.4432958518683045,
+   "above_cm": 6.615540587224894,
+   "yaw": 8.804813604333395,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -30.35522411551532,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.5823731442130988,
+   "above_cm": 7.324274713472772,
+   "yaw": 19.644775884484357,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -19.050536622847197,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.9698854120948732,
+   "above_cm": 7.37519115042322,
+   "yaw": 3.8401934061765868,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 38.691795185245134,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.5396124939640925,
+   "above_cm": 7.225378676564952,
+   "yaw": 6.057377318857358,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 23.318494427469524,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.3662852311762306,
+   "above_cm": 6.760311382591833,
+   "yaw": 1.5304669870012086,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 23.675482923905577,
+   "success": false,
+   "timeout": true,
+   "off_cm": 2.726317341017045,
+   "above_cm": 6.689937034509755,
+   "yaw": -26.324517076090284,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -43.12358822800395,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.7577652659220973,
+   "above_cm": 7.956747850559551,
+   "yaw": -3.123588227986102,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -41.62740411187699,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.3654926206624012,
+   "above_cm": 7.322732568126332,
+   "yaw": 18.72351778690024,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 43.231413308052645,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.1537526026591405,
+   "above_cm": 6.044130500021801,
+   "yaw": -4.8228922550505535,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 39.50923743701574,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.8490495947684905,
+   "above_cm": 6.55888165748438,
+   "yaw": -10.490762563023921,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 1.0885326413401488,
+   "success": false,
+   "timeout": true,
+   "off_cm": 3.2882717189640878,
+   "above_cm": 2.803142676520613,
+   "yaw": 39.168810153076706,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 44.904175766654895,
+   "success": false,
+   "timeout": true,
+   "off_cm": 0.5749139040824872,
+   "above_cm": 7.603728898255581,
+   "yaw": 44.06902783819936,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": -22.987793177350408,
+   "success": false,
+   "timeout": true,
+   "off_cm": 1.080490297765488,
+   "above_cm": 6.932038978396321,
+   "yaw": -37.69853018323127,
+   "grasped": false,
+   "closed": false
+  },
+  {
+   "start": 40.68788944680662,
+   "success": false,
+   "timeout": true,
+   "off_cm": 4.813514398719871,
+   "above_cm": 11.731002560822215,
+   "yaw": -11.328782238171563,
+   "grasped": false,
+   "closed": false
+  }
+ ],
+ "timeouts": {
+  "n": 179,
+  "grasped": 3,
+  "closed": 4,
+  "median_off_cm": 1.3708328646313672,
+  "median_above_cm": 6.554777682703711,
+  "median_yaw": 19.10292541296671
+ }
+}

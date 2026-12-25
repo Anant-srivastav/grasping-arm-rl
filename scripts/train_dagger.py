@@ -91,20 +91,23 @@ def rollout(env, policy, beta, n_episodes, rng, teacher_fn=scripted_teacher):
             wins / done_eps)
 
 
-def fit(net, I, P, A, epochs, batch=256, lr=1e-3, log=print):
-    """Supervised training on the whole aggregated dataset (warm-started from the last iteration)."""
+def fit(net, I, P, A, epochs, batch=256, lr=1e-3, log=print, device="cpu"):
+    """Supervised training on the whole aggregated dataset (warm-started from the last iteration).
+    Only this step can use a GPU; the network is back on the CPU when it returns."""
     I, P, A = torch.from_numpy(I), torch.from_numpy(P), torch.from_numpy(np.clip(A, -1, 1))
     net.norm.mean.zero_(); net.norm.var.fill_(1.0); net.norm.count.fill_(1e-4)
     net.norm.update(P)                                   # refit the input scaling on all data so far
+    net.to(device)
     opt = torch.optim.Adam(net.parameters(), lr=lr)
     for ep in range(epochs):
         perm = torch.randperm(len(I))
         tot = n = 0
         for k in range(0, len(perm), batch):
             b = perm[k:k + batch]
-            loss = bc_loss(net(I[b], P[b]), A[b])
+            loss = bc_loss(net(I[b].to(device), P[b].to(device)), A[b].to(device))
             opt.zero_grad(); loss.backward(); opt.step()
             tot += loss.item() * len(b); n += len(b)
+    net.to("cpu")
     log(f"  fit: {len(I):,} samples, {epochs} epochs, final train loss {tot / n:.4f}")
 
 
@@ -132,6 +135,7 @@ def main():
                          "default: same as training")
     ap.add_argument("--method", default="", help="label for results; default: 'bc' if beta never decays, else 'dagger'")
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--device", default="cpu", help="where the network is fitted: cpu or mps (Mac GPU)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--teacher", default="scripted",
                     help="'scripted' (grasp/expert.py) or a PPO checkpoint such as runs/ppo_m2_cs_s0/best.pt")
@@ -165,7 +169,7 @@ def main():
         pol.close()
         data = (I, P, A) if data is None else tuple(np.concatenate([x, y]) for x, y in zip(data, (I, P, A)))
         print(f"iter {k}: beta {beta:.3f}, rollout success {roll_succ:.0%}, +{len(I):,} samples", flush=True)
-        fit(net, *data, epochs=a.epochs)
+        fit(net, *data, epochs=a.epochs, device=a.device)
         net.eval()
         epol = StudentPolicy(net, GraspBatch(1).m, eval_noise, seed=99)
         # validation episodes, not the test set: the best iteration is chosen with these
